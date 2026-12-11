@@ -1,0 +1,27 @@
+{
+    "clet.cli": {
+        "description": "CLI for Classiques Libres Edition Tools.",
+        "commands": "Commands:",
+        "help.help": "show this help message and exit.",
+        "version.help": "display version information.",
+        "verbose.help": "increase output verbosity.",
+        "quiet.help": "decrease output verbosity.",
+        "epilog": "For more details, refer to the project page: https://github.com/Classiques-Libres/classiques-libres-edition-tools",
+        "version": "Classiques Libres Edition Tools CLI {version}"
+    },
+    "clet.commands.create_draft": {
+        "description.short": "Create a skelton of a new Ebook.",
+        "description.long": "Create a skelton of a new Ebook.",
+        "author.help": "author of the work (repeatable, 1 to 10 times, 1 to 200 characters each).",
+        "title.help": "title of the work (1 to 300 characters).",
+        "language.help": "language tag of the text, for example fr or en-GB.",
+        "source-url.help": "Project Gutenberg ebook URL or Wikisource page URL to import the text from.",
+        "output-dir.help": "directory in which the project directory is created (default: current directory).",
+        "force.help": "replace the project directory if it already exists.",
+        "license.help": "license of the book, ex: cc0-1.0, cc-by-4.0, cc-by-sa-4.0 (default: cc0-1.0, or cc-by-sa-4.0 depending on source).",
+        "info.draft-created": "draft created.",
+        "error.author-length": "invalid --author value {value!r}: it must be 1 to 200 characters long.",
+        "error.author-count": "too many --author values: {count} given, at most 10 are allowed.",
+        "error.title-length": "invalid --title value {value!r}: it must be 1 to 300 characters long."
+    }
+}

@@ -1,0 +1,93 @@
+[project]
+name = "clet"
+version = "0.1.0"
+description = "A collection of tools Classiques Libres uses to produce its ebooks, including basic setup of ebooks, text processing, and build tools."
+readme = "README.md"
+license = "GPL-3.0-only"
+keywords = ["ebook", "epub"]
+authors = [
+    { name = "Marc Gimpel", email = "mgimpel@gmail.com" }
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Education",
+  "Topic :: Education",
+  "Topic :: Software Development :: Build Tools",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: OS Independent",
+  "Environment :: Console",
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+clet = "clet.cli:main"
+
+[project.urls]
+Homepage = "https://classiques-libres.github.io/"
+Repository = "https://github.com/Classiques-Libres/classiques-libres-edition-tools"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.8.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+extend-select = [
+  "F", # Pyflakes
+  "E", # pycodestyle
+  "W", # pycodestyle
+  "B", # flake8-bugbear
+  "C4", # flake8-comprehensions
+  "SIM", # flake8-simplify
+  "RUF", # Ruff
+  "UP", # pyupgrade
+  "I", # isort
+  "D", # pydocstyle
+  "N", # PEP8 Naming
+  "PERF", # Perflint
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ty.project-manager]
+project = "uv"
+
+[tool.pyright]
+include = ["src", "tests"]
+exclude = ["**/__pycache__", "**/.*"]
+pythonVersion = "3.15"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_also = [
+    # Don't complain if non-runnable code isn't run:
+    "if __name__ == .__main__.:",
+    # Don't complain about abstract methods, they aren't run:
+    "@(abc\\.)?abstractmethod",
+]

@@ -1,0 +1,25 @@
+# Windows, Mac, Linux
+Thumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*~
+
+# Private files
+.env
+
+# Editor directories and files
+.vscode/*
+.kiro/*
+.agents/*
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+.python-version
+
+# Virtual environments
+.venv
+
+# Unit tests / coverage reports
+.coverage

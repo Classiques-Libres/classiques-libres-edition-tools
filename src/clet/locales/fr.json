@@ -1,0 +1,27 @@
+{
+    "clet.cli": {
+        "description": "CLI des Outil d'Edition Classiques Libres.",
+        "commands": "Commandes:",
+        "help.help": "affiche ce message d'aide.",
+        "version.help": "affiche la version de l'outil.",
+        "verbose.help": "augmente la verbosité de l'outil.",
+        "quiet.help": "réduit la verbosité de l'outil.",
+        "epilog": "Pour plus de détails, réferez-vous aux pages project: https://github.com/Classiques-Libres/classiques-libres-edition-tools",
+        "version": "CLI des Outils d'Edition Classiques Libres {version}"
+    },
+    "clet.commands.create_draft": {
+        "description.short": "Créé une squelette pour le nouveau Ebook.",
+        "description.long": "Créé une squelette pour le nouveau Ebook.",
+        "author.help": "auteur de l'œuvre (répétable, de 1 à 10 fois, de 1 à 200 caractères chacun).",
+        "title.help": "titre de l'œuvre (de 1 à 300 caractères).",
+        "language.help": "étiquette de langue du texte, par exemple fr ou en-GB.",
+        "source-url.help": "URL d'un ebook Project Gutenberg ou d'une page Wikisource d'où importer le texte.",
+        "output-dir.help": "répertoire dans lequel créer le répertoire du projet (par défaut : répertoire courant).",
+        "force.help": "remplace le répertoire du projet s'il existe déjà.",
+        "license.help": "licence du livre, ex : cc0-1.0, cc-by-4.0, cc-by-sa-4.0 (par défaut : cc0-1.0, ou cc-by-sa-4.0 suivant la source).",
+        "info.draft-created": "squelette créée.",
+        "error.author-length": "valeur de --author invalide {value!r} : elle doit comporter de 1 à 200 caractères.",
+        "error.author-count": "trop de valeurs --author : {count} fournies, 10 au maximum sont autorisées.",
+        "error.title-length": "valeur de --title invalide {value!r} : elle doit comporter de 1 à 300 caractères."
+    }
+}
