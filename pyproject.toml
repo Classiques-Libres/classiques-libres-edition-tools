@@ -50,15 +50,26 @@ target-version = "py313"
 
 [tool.ruff.lint]
 extend-select = [
-  "F", # Pyflakes
-  "E", # pycodestyle
-  "W", # pycodestyle
+  "F", # Pyflakes rules
+  "E", # PyCodeStyle errors
+  "W", # PyCodeStyle warnings
+  "I", # Sort imports properly
   "B", # flake8-bugbear
-  "C4", # flake8-comprehensions
-  "SIM", # flake8-simplify
+  "C4", # flake8-comprehensions - Catch incorrect use of comprehensions, dict, list, etc
+  "UP", # pyupgrade - Warn if certain things can changed due to newer Python versions
+  "FA", # Enforce from __future__ import annotations
+  "ISC", # Good use of string concatenation
+  "ICN", # Use common import conventions
+  "RET", # Good return practices
+  "SIM", # flake8-simplify - Common simplification rules
   "RUF", # Ruff
-  "UP", # pyupgrade
-  "I", # isort
+  "TID", # Some good import practices
+  "TC", # Enforce importing certain types in a TYPE_CHECKING block
+  "PTH", # Use pathlib instead of os.path
+  "BLE", # disallow catch-all exceptions
+  "DTZ", # require strict timezone manipulation with datetime
+  "N", # enforce naming conventions, e.g. ClassName vs function_name
+  "A", # detect shadowed builtins
   "D", # pydocstyle
   "N", # PEP8 Naming
   "PERF", # Perflint
@@ -91,3 +102,6 @@ exclude_also = [
     # Don't complain about abstract methods, they aren't run:
     "@(abc\\.)?abstractmethod",
 ]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]

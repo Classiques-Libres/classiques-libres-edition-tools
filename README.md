@@ -6,7 +6,8 @@
 <br>
 [![python][badge-python]][link-python] [![uv][badge-uv]][link-uv] [![ruff][badge-ruff]][link-ruff] [![ruff][badge-ty]][link-ty]
 <br>
-[![pytest][badge-pytest]][link-pytest] [![pytest-cov][badge-coverage]][link-coverage] [![pyscn][badge-pyscn]][link-pyscn]
+[![pytest][badge-pytest]][link-pytest] [![pytest-cov][badge-coverage]][link-coverage] [![pyscn][badge-pyscn]][link-pyscn] [![bandit][badge-bandit]][link-bandit]
+
 </div>
 
 # Classiques Libres Edition Tools (CLET)
@@ -65,20 +66,22 @@ uv run coverage report    # Generate Coverage report
 uv run coverage html      # Generate HTML Coverage report
 ```
 
-To run code quality analysis for Python
+To run other scanners (Bandit, pyscn)
 ```bash
+uvx bandit -c pyproject.toml -r .
 uvx pyscn@latest analyze .
 ```
 
 [badge-license]: https://img.shields.io/github/license/Classiques-Libres/edition-tools?color=blue
 [badge-platforms]: https://img.shields.io/badge/platforms-macOS%2C%20Windows%2C%20Linux-green
-[badge-python]: https://img.shields.io/badge/python-3-3670A0?logo=python&logoColor=ffdd54
+[badge-python]: https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2FClassiques-Libres%2Fclassiques-libres-edition-tools%2Fmain%2Fpyproject.toml&logo=python&logoColor=ffdd54
 [badge-uv]: https://img.shields.io/badge/built%20with-uv-green
 [badge-ruff]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json  
 [badge-ty]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ty/main/assets/badge/v0.json  
 [badge-pytest]: https://img.shields.io/badge/pytest-32%20passed-1baf7a
-[badge-coverage]: https://img.shields.io/badge/coverage-97%-brightgreen
+[badge-coverage]: https://img.shields.io/badge/coverage-98%25-brightgreen
 [badge-pyscn]: https://img.shields.io/badge/pyscn-A-brightgreen
+[badge-bandit]: https://img.shields.io/badge/security-bandit-yellow.svg
 
 [link-license]: https://github.com/Classiques-Libres/edition-tools?tab=GPL-3.0-1-ov-file
 [link-website]: https://github.com/Classiques-Libres/edition-tools
@@ -89,3 +92,4 @@ uvx pyscn@latest analyze .
 [link-pytest]: https://github.com/pytest-dev/pytest
 [link-coverage]: https://github.com/pytest-dev/pytest-cov
 [link-pyscn]: https://github.com/ludo-technologies/pyscn
+[link-bandit]: https://github.com/PyCQA/bandit

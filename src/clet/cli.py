@@ -43,6 +43,8 @@ def build_parser() -> ArgumentParser:
             name,
             help=command.get_description(short=True),
             description=command.get_description(short=False),
+            epilog=_("epilog"),
+            add_help=False,
         )
         command.build_parser(cmd_parser)
     return parser

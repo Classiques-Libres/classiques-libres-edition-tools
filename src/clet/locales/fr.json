@@ -19,9 +19,23 @@
         "output-dir.help": "répertoire dans lequel créer le répertoire du projet (par défaut : répertoire courant).",
         "force.help": "remplace le répertoire du projet s'il existe déjà.",
         "license.help": "licence du livre, ex : cc0-1.0, cc-by-4.0, cc-by-sa-4.0 (par défaut : cc0-1.0, ou cc-by-sa-4.0 suivant la source).",
-        "info.draft-created": "squelette créée.",
+        "info.create-draft-completed": "squelette créée.",
         "error.author-length": "valeur de --author invalide {value!r} : elle doit comporter de 1 à 200 caractères.",
         "error.author-count": "trop de valeurs --author : {count} fournies, 10 au maximum sont autorisées.",
         "error.title-length": "valeur de --title invalide {value!r} : elle doit comporter de 1 à 300 caractères."
+    },
+    "clet.commands.split_file": {
+        "description.short": "Découpe un fichier HTML/XHTML en plusieurs fichiers (chapitres).",
+        "description.long": "Découpe un fichier HTML/XHTML en plusieurs fichiers (chapitres).",
+        "filename.help": "fichier HTML/XHTML à découper à chaque marqueur <!--clet:file-split-->.",
+        "filename-format.help": "format du nom des fichiers produits, %%n est remplacé par le numéro du chapitre (par défaut\u00a0: chapter-%%n.xhtml).",
+        "start-at.help": "numéro du premier chapitre, un entier positif (par défaut\u00a0: 1).",
+        "template-file.help": "modèle XHTML de chaque chapitre, avec les marqueurs {{LANGUAGE}}, {{ID}}, {{NUMBER}}, {{NUMERAL}} et {{TEXT}} (par défaut\u00a0: le chapter.xhtml fourni).",
+        "language.help": "étiquette de langue BCP 47 du texte, par exemple fr ou en-GB (par défaut\u00a0: l'attribut xml:lang ou lang de l'élément racine de la source).",
+        "output-dir.help": "répertoire dans lequel écrire les fichiers des chapitres (par défaut\u00a0: répertoire courant).",
+        "force.help": "remplace les fichiers de chapitre qui existent déjà.",
+        "info.split-file-completed": "découpe du fichier terminée.",
+        "error.invalid-start-at": "valeur de --start-at invalide\u00a0: «\u00a0{value}\u00a0» (un entier positif est attendu).",
+        "error.format-missing-n": "valeur de --filename-format invalide\u00a0: «\u00a0{value}\u00a0» (elle doit contenir %n)."
     }
 }

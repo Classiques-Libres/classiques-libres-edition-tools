@@ -40,8 +40,7 @@ class I18n:
             return lang
         if importlib.resources.is_resource(LOCALES_PACKAGE, f"{lang}.json"):
             return lang
-        else:
-            return DEFAULT_LOCAL
+        return DEFAULT_LOCAL
 
     def _gettranslationtable(self, lang: str | None = None) -> dict[str, Any]:
         """Get JSON translation table."""

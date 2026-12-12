@@ -19,9 +19,22 @@
         "output-dir.help": "directory in which the project directory is created (default: current directory).",
         "force.help": "replace the project directory if it already exists.",
         "license.help": "license of the book, ex: cc0-1.0, cc-by-4.0, cc-by-sa-4.0 (default: cc0-1.0, or cc-by-sa-4.0 depending on source).",
-        "info.draft-created": "draft created.",
+        "info.create-draft-completed": "draft created.",
         "error.author-length": "invalid --author value {value!r}: it must be 1 to 200 characters long.",
         "error.author-count": "too many --author values: {count} given, at most 10 are allowed.",
         "error.title-length": "invalid --title value {value!r}: it must be 1 to 300 characters long."
+    },
+    "clet.commands.split_file": {
+        "description.short": "Split an HTML/XHTML file in several files (chapters).",
+        "description.long": "Split an HTML/XHTML file in several files (chapters).",
+        "filename.help": "HTML/XHTML file to split at each <!--clet:file-split--> marker.",
+        "filename-format.help": "output file name format, %%n is replaced by the chapter number (default: chapter-%%n.xhtml).",
+        "start-at.help": "number of the first chapter, a positive integer (default: 1).",
+        "template-file.help": "XHTML template for each chapter, with {{LANGUAGE}}, {{ID}}, {{NUMBER}}, {{NUMERAL}} and {{TEXT}} placeholders (default: the packaged chapter.xhtml).",
+        "output-dir.help": "directory in which the chapter files are written (default: current directory).",
+        "force.help": "overwrite chapter files that already exist.",
+        "info.split-file-completed": "file split completed.",
+        "error.invalid-start-at": "invalid --start-at value: {value!r} (expected a positive integer).",
+        "error.format-missing-n": "invalid --filename-format value: {value!r} (it must contain %n)."
     }
 }

@@ -40,7 +40,7 @@ class CletCommand(ABC):
         """Validate and resolve command arguments."""
 
 
-def fail(message: str, *, logger: logging.Logger) -> NoReturn:
+def fail(message: str, logger: logging.Logger) -> NoReturn:
     """Log ``message`` as an error on ``logger`` and exit with status 1."""
     logger.error(message)
     sys.exit(1)

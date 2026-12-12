@@ -2,7 +2,7 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""create-draft Command."""
+"""create-draft command."""
 
 import logging
 from argparse import ArgumentParser, ArgumentTypeError, Namespace
@@ -28,21 +28,15 @@ _ = t.gettranslation
 
 @register_command("create-draft")
 class CreateDraft(CletCommand):
-    """Create-draft Command."""
+    """create-draft command."""
 
     def build_parser(self, parser: ArgumentParser) -> ArgumentParser:
         """Builds the ArgumentParser for the Command."""
+        parser.add_argument("-h", "--help", help=_("help.help", "clet.cli"), action="help")
         parser.add_argument(
-            "--author",
-            action="append",
-            type=_bounded(MAX_AUTHOR_LEN, "error.author-length"),
-            help=_("author.help"),
+            "--author", action="append", type=_bounded(MAX_AUTHOR_LEN, "error.author-length"), help=_("author.help")
         )
-        parser.add_argument(
-            "--title",
-            type=_bounded(MAX_TITLE_LEN, "error.title-length"),
-            help=_("title.help"),
-        )
+        parser.add_argument("--title", type=_bounded(MAX_TITLE_LEN, "error.title-length"), help=_("title.help"))
         parser.add_argument("--language", help=_("language.help"))
         parser.add_argument("--source-url", help=_("source-url.help"))
         parser.add_argument("--output-dir", type=Path, default=Path.cwd(), help=_("output-dir.help"))
@@ -58,13 +52,15 @@ class CreateDraft(CletCommand):
         """Entry point for the Command."""
         self.validate_arguments(args)
         with exit_on_error(_logger):
-            # TODO: call lib to create draft
-            pass
-        _logger.info(_("info.draft-created"))
+            _logger.debug(f"Creating draft with arguments: {args}")
+            # TODO: call lib to create draft using dependency injection
+        _logger.info(_("info.create-draft-completed"))
 
     def validate_arguments(self, args: Namespace) -> object:
         """Validate options and resolve missing source metadata."""
-        # TODO: validate command line arguments
+        # TODO: validate output directory, check for existing files, etc.
+        # TODO: validate source URL if provided (NB: should download).
+        # TODO: resolve missing metadata (author, title, etc.) from source URL if provided.
         return args
 
 

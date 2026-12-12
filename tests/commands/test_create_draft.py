@@ -18,7 +18,7 @@ def run_main(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:
 
 
 def test_ok(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    """Test that the CLI subcommand returns an error when no author is provided."""
+    """Test OK when all required arguments are provided."""
     run_main(monkeypatch, "--author", "Victor Hugo", "--title", "Les Misérables", "--language", "fr")
     out, err = capsys.readouterr()
     assert out.strip() == ""  # Output is empty because it sent too logger (and from there to stdout)
