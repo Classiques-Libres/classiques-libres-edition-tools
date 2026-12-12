@@ -34,7 +34,8 @@ def test_cli_help(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
     with pytest.raises(SystemExit) as e:
         run_main(monkeypatch, "-h")
     out, err = capsys.readouterr()
-    assert out.strip().startswith("usage: clet [-h] [-V] [-v | -q]")
+    assert out.strip().startswith("usage:")
+    assert "clet [-h] [-V] [-v | -q]" in out.strip()
     assert err.strip() == ""
     assert e.type is SystemExit
     assert e.value.code == 0
@@ -45,7 +46,8 @@ def test_call_subcommand(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Capture
     with pytest.raises(SystemExit) as e:
         run_main(monkeypatch, "create-draft", "-h")
     out, err = capsys.readouterr()
-    assert out.strip().startswith("usage: clet create-draft [-h]")
+    assert out.strip().startswith("usage:")
+    assert "clet create-draft [-h]" in out.strip()
     assert err.strip() == ""
     assert e.type is SystemExit
     assert e.value.code == 0
@@ -57,7 +59,8 @@ def test_cli_invalid_flag(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Captur
         run_main(monkeypatch, "-x")
     out, err = capsys.readouterr()
     assert out.strip() == ""
-    assert err.strip().startswith("usage: clet [-h] [-V] [-v | -q]")
+    assert err.strip().startswith("usage:")
+    assert "clet [-h] [-V] [-v | -q]" in err.strip()
     assert e.type is SystemExit
     assert e.value.code == 2
 

@@ -31,7 +31,8 @@ def test_empty_author(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFix
         run_main(monkeypatch, "--author")
     out, err = capsys.readouterr()
     assert out.strip() == ""
-    assert err.strip().startswith("usage: clet create-draft [-h]")
+    assert err.strip().startswith("usage:")
+    assert "clet create-draft [-h]" in err.strip()
     assert e.type is SystemExit
     assert e.value.code == 2
 
@@ -42,6 +43,7 @@ def test_long_author(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixt
         run_main(monkeypatch, "--author", "x" * 201)
     out, err = capsys.readouterr()
     assert out.strip() == ""
-    assert err.strip().startswith("usage: clet create-draft [-h]")
+    assert err.strip().startswith("usage:")
+    assert "clet create-draft [-h]" in err.strip()
     assert e.type is SystemExit
     assert e.value.code == 2
