@@ -17,12 +17,62 @@
         "language.help": "étiquette de langue du texte, par exemple fr ou en-GB.",
         "source-url.help": "URL d'un ebook Project Gutenberg ou d'une page Wikisource d'où importer le texte.",
         "output-dir.help": "répertoire dans lequel créer le répertoire du projet (par défaut : répertoire courant).",
+        "translator.help": "traducteur de l'œuvre (de 1 à 200 caractères).",
+        "illustrator.help": "illustrateur de l'œuvre (de 1 à 200 caractères).",
+        "email.help": "adresse électronique de contact à indiquer dans le colophon.",
         "force.help": "remplace le répertoire du projet s'il existe déjà.",
-        "license.help": "licence du livre, ex : cc0-1.0, cc-by-4.0, cc-by-sa-4.0 (par défaut : cc0-1.0, ou cc-by-sa-4.0 suivant la source).",
-        "info.create-draft-completed": "squelette créée.",
+        "license.help": "licence du livre (par défaut : cc0-1.0, ou cc-by-sa-4.0 suivant la source). Prises en charge : {supported}.",
+        "info.create-draft-completed": "squelette créée dans {path}.",
         "error.author-length": "valeur de --author invalide {value!r} : elle doit comporter de 1 à 200 caractères.",
         "error.author-count": "trop de valeurs --author : {count} fournies, 10 au maximum sont autorisées.",
+        "error.translator-length": "valeur de --translator invalide {value!r} : elle doit comporter de 1 à 200 caractères.",
+        "error.illustrator-length": "valeur de --illustrator invalide {value!r} : elle doit comporter de 1 à 200 caractères.",
+        "error.language-length": "valeur de --language invalide {value!r} : elle doit comporter de 2 à 35 caractères.",
         "error.title-length": "valeur de --title invalide {value!r} : elle doit comporter de 1 à 300 caractères."
+    },
+    "clet.lib.draft_request": {
+        "error.missing-option": "option obligatoire manquante\u00a0: {option}.",
+        "error.blank-option": "l'option {option} ne doit pas être vide.",
+        "error.invalid-language": "valeur de --language invalide {value!r}\u00a0: une balise de langue comme fr ou en-GB est attendue.",
+        "error.unsluggable": "valeur de {option} invalide {value!r}\u00a0: elle doit contenir au moins une lettre ou un chiffre.",
+        "error.invalid-options": "options invalides\u00a0: {count} problème(s) trouvé(s)."
+    },
+    "clet.lib.licenses": {
+        "info.wikisource-default": "Source Wikisource : licence {license} par défaut.",
+        "warning.wikisource-cc0": "Les textes Wikisource sont généralement sous licence {license} ; cc0-1.0 peut être incompatible.",
+        "error.unknown-license": "licence inconnue {value!r} ; licences prises en charge : {supported}."
+    },
+    "clet.lib.importer": {
+        "error.unsupported-scheme": "URL source non prise en charge {url!r} : seules les URL http et https sont autorisées ; hôtes pris en charge : {hosts}.",
+        "error.unsupported-source": "URL source non prise en charge {url!r} : un ebook du Projet Gutenberg ou une page Wikisource est attendu ; hôtes pris en charge : {hosts}."
+    },
+    "clet.lib.html_cleaner": {
+        "error.not-utf8": "le contenu téléchargé n'est pas de l'UTF-8 valide."
+    },
+    "clet.lib.http_client": {
+        "error.not-https": "refus de télécharger {url} : seules les URL https sont autorisées.",
+        "error.http-status": "impossible de télécharger {url} : HTTP {status} ({reason}).",
+        "error.request-failed": "impossible de télécharger {url} : {reason}."
+    },
+    "clet.lib.gutenberg_importer": {
+        "error.not-available": "impossible de télécharger l'ebook depuis {url} : {reason}",
+        "error.not-utf8": "le texte téléchargé depuis {url} n'est pas de l'UTF-8 valide."
+    },
+    "clet.lib.wikisource_importer": {
+        "error.api": "l'API de {host} a renvoyé une erreur : {reason}",
+        "error.not-json": "la réponse de {url} n'est pas du JSON valide.",
+        "error.no-text": "la réponse de {url} ne contient pas le texte de la page.",
+        "error.no-content": "la page n'a pas de contenu."
+    },
+    "clet.lib.templates": {
+        "error.unresolved-placeholder": "erreur interne : le modèle {name} contient encore un marqueur non résolu : {text!r}."
+    },
+    "clet.lib.draft_builder": {
+        "error.missing-after-import": "aucun {option} fourni et aucun trouvé dans la source.",
+        "error.missing-after-import-summary": "impossible de créer le brouillon : l'auteur ou le titre est manquant.",
+        "error.exists": "le répertoire du projet {path} existe déjà ; utilisez --force pour le remplacer.",
+        "error.output-dir": "impossible de créer le brouillon dans {path} : {reason}.",
+        "error.write-failed": "impossible d'écrire {path} : {reason}."
     },
     "clet.commands.split_file": {
         "description.short": "Découpe un fichier HTML/XHTML en plusieurs fichiers (chapitres).",
@@ -31,7 +81,6 @@
         "filename-format.help": "format du nom des fichiers produits, %%n est remplacé par le numéro du chapitre (par défaut\u00a0: chapter-%%n.xhtml).",
         "start-at.help": "numéro du premier chapitre, un entier positif (par défaut\u00a0: 1).",
         "template-file.help": "modèle XHTML de chaque chapitre, avec les marqueurs {{LANGUAGE}}, {{ID}}, {{NUMBER}}, {{NUMERAL}} et {{TEXT}} (par défaut\u00a0: le chapter.xhtml fourni).",
-        "language.help": "étiquette de langue BCP 47 du texte, par exemple fr ou en-GB (par défaut\u00a0: l'attribut xml:lang ou lang de l'élément racine de la source).",
         "output-dir.help": "répertoire dans lequel écrire les fichiers des chapitres (par défaut\u00a0: répertoire courant).",
         "force.help": "remplace les fichiers de chapitre qui existent déjà.",
         "info.split-file-completed": "découpe du fichier terminée.",

@@ -1,0 +1,81 @@
+# Copyright (C) 2026 Classiques Libres.
+# This file is part of the Classiques Libres Toolbox project.
+# https://github.com/Classiques-Libres/classiques-libres-edition-tools
+# SPDX-License-Identifier: GPL-3.0-only
+"""Import the text of a Wikisource page through the MediaWiki parse API."""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING, Any, cast
+from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+from clet.errors import ImporterError
+from clet.i18n import I18n
+from clet.lib import html_cleaner
+from clet.lib.importer import ImportResult
+
+if TYPE_CHECKING:
+    from clet.lib.importer import Fetch
+
+t = I18n(__name__, None)
+_ = t.gettranslation
+
+_API = (
+    "https://{host}/w/api.php?action=parse&page={title}&prop=text&redirects=1"
+    "&disableeditsection=1&disabletoc=1&format=json&formatversion=2"
+)
+
+
+def _page_title(url: str) -> str:
+    """Return the decoded page title of a ``/wiki/<Title>`` or ``?title=<Title>`` URL."""
+    parts = urlsplit(url)
+    if parts.path.startswith("/wiki/"):
+        return unquote(parts.path.removeprefix("/wiki/"))
+    return parse_qs(parts.query).get("title", [""])[0]
+
+
+def _get(obj: object, key: str) -> Any:
+    """Return ``obj[key]`` if ``obj`` is a JSON object holding it, else None."""
+    return cast("dict[str, Any]", obj).get(key) if isinstance(obj, dict) else None
+
+
+def import_wikisource(url: str, language_tag: str, fetch: Fetch) -> ImportResult:
+    """Download a Wikisource page through its host's API and convert it to XHTML.
+
+    Title and author are not inferred.
+
+    Args:
+        url: Normalized https Wikisource page URL, kept in the result.
+        language_tag: Book language, selecting the typography rules.
+        fetch: Callable downloading a URL, injectable for tests.
+
+    Returns:
+        The cleaned body.
+
+    Raises:
+        ImporterError: If the download fails, the response is not JSON, the API reports
+            an error, the page text is missing, or nothing is left after cleaning.
+    """
+    host = urlsplit(url).netloc
+    api_url = _API.format(host=host, title=quote(_page_title(url), safe=""))
+    data = fetch(api_url)
+    try:
+        loaded: Any = json.loads(data.decode("utf-8"))
+    except ValueError as e:  # includes UnicodeDecodeError and JSONDecodeError
+        raise ImporterError(_("error.not-json").format(url=api_url)) from e
+    payload: dict[str, Any] = cast("dict[str, Any]", loaded) if isinstance(loaded, dict) else {}
+    if "error" in payload:
+        error = _get(payload, "error")
+        reason = _get(error, "info") or _get(error, "code") or error
+        raise ImporterError(_("error.api").format(host=host, reason=reason))
+    text = _get(_get(payload, "parse"), "text")
+    if not isinstance(text, str):
+        raise ImporterError(_("error.no-text").format(url=api_url))
+
+    root = html_cleaner.parse_html(text.encode("utf-8"))
+    html_cleaner.clean_wikisource(root)
+    body = html_cleaner.to_xhtml(root, language_tag)
+    if not any(str(el.xpath("string()")).strip() or len(el) for el in body):
+        raise ImporterError(_("error.no-content"))
+    return ImportResult(body, url)

@@ -18,7 +18,9 @@ classifiers = [
   "Environment :: Console",
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "lxml==6.2.1",
+]
 
 [project.scripts]
 clet = "clet.cli:main"
@@ -33,6 +35,8 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "hypothesis==6.173.2",
+    "lxml-stubs>=0.5.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",

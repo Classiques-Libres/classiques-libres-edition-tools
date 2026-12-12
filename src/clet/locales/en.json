@@ -17,12 +17,62 @@
         "language.help": "language tag of the text, for example fr or en-GB.",
         "source-url.help": "Project Gutenberg ebook URL or Wikisource page URL to import the text from.",
         "output-dir.help": "directory in which the project directory is created (default: current directory).",
+        "translator.help": "translator of the work (1 to 200 characters).",
+        "illustrator.help": "illustrator of the work (1 to 200 characters).",
+        "email.help": "contact email address to put in the colophon.",
         "force.help": "replace the project directory if it already exists.",
-        "license.help": "license of the book, ex: cc0-1.0, cc-by-4.0, cc-by-sa-4.0 (default: cc0-1.0, or cc-by-sa-4.0 depending on source).",
-        "info.create-draft-completed": "draft created.",
+        "license.help": "license of the book (default: cc0-1.0, or cc-by-sa-4.0 depending on source). Supported: {supported}.",
+        "info.create-draft-completed": "draft created in {path}.",
         "error.author-length": "invalid --author value {value!r}: it must be 1 to 200 characters long.",
         "error.author-count": "too many --author values: {count} given, at most 10 are allowed.",
+        "error.translator-length": "invalid --translator value {value!r}: it must be 1 to 200 characters long.",
+        "error.illustrator-length": "invalid --illustrator value {value!r}: it must be 1 to 200 characters long.",
+        "error.language-length": "invalid --language value {value!r}: it must be 2 to 35 characters long.",
         "error.title-length": "invalid --title value {value!r}: it must be 1 to 300 characters long."
+    },
+    "clet.lib.draft_request": {
+        "error.missing-option": "missing required option {option}.",
+        "error.blank-option": "option {option} must not be empty or blank.",
+        "error.invalid-language": "invalid --language value {value!r}: expected a language tag such as fr or en-GB.",
+        "error.unsluggable": "invalid {option} value {value!r}: it must contain at least one letter or digit.",
+        "error.invalid-options": "invalid options: {count} problem(s) found."
+    },
+    "clet.lib.licenses": {
+        "info.wikisource-default": "Wikisource source: defaulting to license {license}.",
+        "warning.wikisource-cc0": "Wikisource texts are usually licensed {license}; cc0-1.0 may not be compatible.",
+        "error.unknown-license": "unknown license {value!r}; supported licenses: {supported}."
+    },
+    "clet.lib.importer": {
+        "error.unsupported-scheme": "unsupported source URL {url!r}: only http and https URLs are allowed; supported hosts: {hosts}.",
+        "error.unsupported-source": "unsupported source URL {url!r}: expected a Project Gutenberg ebook or a Wikisource page; supported hosts: {hosts}."
+    },
+    "clet.lib.html_cleaner": {
+        "error.not-utf8": "the downloaded content is not valid UTF-8."
+    },
+    "clet.lib.http_client": {
+        "error.not-https": "refusing to download {url}: only https URLs are allowed.",
+        "error.http-status": "could not download {url}: HTTP {status} ({reason}).",
+        "error.request-failed": "could not download {url}: {reason}."
+    },
+    "clet.lib.gutenberg_importer": {
+        "error.not-available": "could not download the ebook from {url}: {reason}",
+        "error.not-utf8": "the text downloaded from {url} is not valid UTF-8."
+    },
+    "clet.lib.wikisource_importer": {
+        "error.api": "the {host} API returned an error: {reason}",
+        "error.not-json": "the response from {url} is not valid JSON.",
+        "error.no-text": "the response from {url} does not contain the page text.",
+        "error.no-content": "page has no content"
+    },
+    "clet.lib.templates": {
+        "error.unresolved-placeholder": "internal error: template {name} still contains an unresolved placeholder: {text!r}."
+    },
+    "clet.lib.draft_builder": {
+        "error.missing-after-import": "no {option} given and none found in the source.",
+        "error.missing-after-import-summary": "cannot create the draft: author or title is missing.",
+        "error.exists": "the project directory {path} already exists; use --force to replace it.",
+        "error.output-dir": "cannot create the draft in {path}: {reason}.",
+        "error.write-failed": "cannot write {path}: {reason}."
     },
     "clet.commands.split_file": {
         "description.short": "Split an HTML/XHTML file in several files (chapters).",
@@ -38,3 +88,4 @@
         "error.format-missing-n": "invalid --filename-format value: {value!r} (it must contain %n)."
     }
 }
+

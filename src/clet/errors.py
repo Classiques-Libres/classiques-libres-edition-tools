@@ -11,3 +11,20 @@ class CletError(Exception):
 
 class ReportedError(CletError):
     """Raised after the messages were logged; the command exits 1 silently."""
+
+
+class ImporterError(CletError):
+    """Download, HTTP, timeout or content failure while importing a source.
+
+    Attributes:
+        status: HTTP status code when the failure is an HTTP error, else None.
+    """
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        """Initializes the error with a message and an optional HTTP status."""
+        super().__init__(message)
+        self.status = status
+
+
+class UnsupportedSourceError(CletError):
+    """Bad scheme or host in --source-url."""

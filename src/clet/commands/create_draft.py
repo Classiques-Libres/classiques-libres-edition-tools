@@ -13,11 +13,16 @@ from clet.commands.clet_command import (
     exit_on_error,
     register_command,
 )
+from clet.errors import CletError
 from clet.i18n import I18n
+from clet.lib.draft_builder import build_draft
+from clet.lib.draft_request import DraftRequest
+from clet.lib.licenses import LICENSES
 
 MAX_AUTHORS = 10
 MAX_AUTHOR_LEN = 200
 MAX_TITLE_LEN = 300
+MAX_LANGUAGE_LEN = 35
 
 # Configure logging
 _logger = logging.getLogger(__name__)
@@ -37,10 +42,19 @@ class CreateDraft(CletCommand):
             "--author", action="append", type=_bounded(MAX_AUTHOR_LEN, "error.author-length"), help=_("author.help")
         )
         parser.add_argument("--title", type=_bounded(MAX_TITLE_LEN, "error.title-length"), help=_("title.help"))
-        parser.add_argument("--language", help=_("language.help"))
+        parser.add_argument(
+            "--translator", type=_bounded(MAX_AUTHOR_LEN, "error.translator-length"), help=_("translator.help")
+        )
+        parser.add_argument(
+            "--illustrator", type=_bounded(MAX_AUTHOR_LEN, "error.illustrator-length"), help=_("illustrator.help")
+        )
+        parser.add_argument("--email", help=_("email.help"))
+        parser.add_argument(
+            "--language", type=_bounded(MAX_LANGUAGE_LEN, "error.language-length"), help=_("language.help")
+        )
         parser.add_argument("--source-url", help=_("source-url.help"))
         parser.add_argument("--output-dir", type=Path, default=Path.cwd(), help=_("output-dir.help"))
-        parser.add_argument("--license", help=_("license.help"))
+        parser.add_argument("--license", help=_("license.help").format(supported=", ".join(LICENSES)))
         parser.add_argument("--force", action="store_true", help=_("force.help"))
         return parser
 
@@ -50,18 +64,27 @@ class CreateDraft(CletCommand):
 
     def main(self, args: Namespace) -> None:
         """Entry point for the Command."""
-        self.validate_arguments(args)
         with exit_on_error(_logger):
-            _logger.debug(f"Creating draft with arguments: {args}")
-            # TODO: call lib to create draft using dependency injection
-        _logger.info(_("info.create-draft-completed"))
+            request = self.validate_arguments(args)
+            path = build_draft(request)
+        _logger.info(_("info.create-draft-completed").format(path=path))
 
-    def validate_arguments(self, args: Namespace) -> object:
-        """Validate options and resolve missing source metadata."""
-        # TODO: validate output directory, check for existing files, etc.
-        # TODO: validate source URL if provided (NB: should download).
-        # TODO: resolve missing metadata (author, title, etc.) from source URL if provided.
-        return args
+    def validate_arguments(self, args: Namespace) -> DraftRequest:
+        """Validate the options offline and return the request."""
+        if args.author and len(args.author) > MAX_AUTHORS:
+            raise CletError(_("error.author-count").format(count=len(args.author)))
+        return DraftRequest.from_options(
+            author=args.author,
+            title=args.title,
+            language=args.language,
+            translator=args.translator,
+            illustrator=args.illustrator,
+            email=args.email,
+            source_url=args.source_url,
+            license=args.license,
+            output_dir=args.output_dir,
+            force=args.force,
+        )
 
 
 def _bounded(max_len: int, key: str):

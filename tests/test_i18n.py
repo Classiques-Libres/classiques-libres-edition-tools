@@ -4,8 +4,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Tests for clet.i18n."""
 
+import ast
 import importlib.resources
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -101,3 +103,46 @@ def test_default_language_from_locale(
     monkeypatch.setattr("locale.getlocale", lambda: loc)
     result = I18n("clet.cli", None).gettranslation("description")
     assert result == load(expected)["clet.cli"]["description"]
+
+
+SRC = importlib.resources.files("clet")
+
+
+def used_keys() -> set[tuple[str, str]]:
+    """Collect ``(namespace, key)`` for every ``_("literal"[, "ns"])`` call in src/clet."""
+    found: set[tuple[str, str]] = set()
+    root = Path(str(SRC))
+    for path in root.rglob("*.py"):
+        module = ".".join(path.relative_to(root.parent).with_suffix("").parts)
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_"):
+                continue
+            args = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+            if args and len(args) == len(node.args):
+                found.add((args[1] if len(args) > 1 else module, args[0]))
+    return found
+
+
+def parity_problems(en: dict[str, Any], fr: dict[str, Any]) -> set[tuple[str, str]]:
+    """Return the ``(namespace, key)`` pairs present in only one of the two locale tables."""
+
+    def keys(d: dict[str, Any]) -> set[tuple[str, str]]:
+        return {(ns, k) for ns, v in d.items() for k in v}
+
+    return keys(en) ^ keys(fr)
+
+
+def test_used_keys_exist_in_both_locales() -> None:
+    """Every ``_()`` key used in src/clet is in en.json and fr.json (Req 7.4, 7.7)."""
+    keys = used_keys()
+    assert keys
+    for lang in ("en", "fr"):
+        table = load(lang)
+        assert not {(ns, k) for ns, k in keys if k not in table.get(ns, {})}, lang
+
+
+def test_locale_files_have_same_keys() -> None:
+    """A key present in only one locale file fails (Req 7.7)."""
+    assert not parity_problems(load("en"), load("fr"))
+    assert parity_problems({"a": {"k": "x"}}, {"a": {}}) == {("a", "k")}
+    assert parity_problems({"a": {}}, {"a": {"k": "x"}}) == {("a", "k")}

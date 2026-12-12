@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Tests the Command Line interface (clet) of the Classiques Libres Toolbox."""
 
+import contextlib
 import logging
 import sys
 
@@ -72,5 +73,6 @@ def test_cli_invalid_flag(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Captur
 )
 def test_log_level(monkeypatch: pytest.MonkeyPatch, flag: str, level: int) -> None:
     """Test that the CLI `-v` and `-q` flags works correctly."""
-    run_main(monkeypatch, flag)
+    with contextlib.suppress(SystemExit):  # create-draft fails on missing options; the level is set before
+        run_main(monkeypatch, flag)
     assert logging.getLogger().level == level
