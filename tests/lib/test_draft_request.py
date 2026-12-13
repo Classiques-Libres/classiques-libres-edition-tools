@@ -20,8 +20,8 @@ from clet.lib.importer import SourceKind
 GUTENBERG = "http://www.gutenberg.org/ebooks/42"
 
 
-def _opts(**over: Any) -> dict[str, Any]:  # pyright: ignore[reportExplicitAny]
-    base: dict[str, Any] = {  # pyright: ignore[reportExplicitAny]
+def _opts(**over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
         "author": ["Victor Hugo"],
         "title": "Les Misérables",
         "language": "fr",
@@ -29,7 +29,7 @@ def _opts(**over: Any) -> dict[str, Any]:  # pyright: ignore[reportExplicitAny]
         "illustrator": None,
         "email": None,
         "source_url": None,
-        "license": None,
+        "license_": None,
         "output_dir": Path(),
         "force": False,
     }
@@ -40,7 +40,7 @@ def test_valid_request() -> None:
     """A valid request keeps the values and the default license."""
     req = DraftRequest.from_options(**_opts())
     assert req.authors == ("Victor Hugo",)
-    assert req.license.id == "cc0-1.0"
+    assert req.license_.id == "cc-by-sa-4.0"
     assert req.source is None
 
 
@@ -56,7 +56,7 @@ def test_every_problem_is_logged(caplog: pytest.LogCaptureFixture) -> None:
     """All problems are logged in one run before ReportedError."""
     with caplog.at_level(logging.ERROR), pytest.raises(ReportedError):
         DraftRequest.from_options(
-            **_opts(author=["  "], title="!!!", language="x1", email=" ", license="mit", source_url="ftp://x/y")
+            **_opts(author=["  "], title="!!!", language="x1", email=" ", license_="mit", source_url="ftp://x/y")
         )
     text = " ".join(r.getMessage() for r in caplog.records)
     for needle in ("--author", "--title", "'x1'", "--email", "cc0-1.0", "ftp://x/y"):

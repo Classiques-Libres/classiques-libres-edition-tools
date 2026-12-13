@@ -144,7 +144,9 @@ def test_escaping_single_pass(title: str, author: str, translator: str) -> None:
     assert getattr(_by_id(colophon, "author"), "text", None) == author
     assert getattr(_by_id(colophon, "translator-name"), "text", None) == translator
     opf = parse_xml(etree.tostring(docs["content.opf"], encoding="utf-8"))
-    assert opf.find(f".//{DC}title").text == title  # pyright: ignore[reportOptionalMemberAccess]
+    title_elem = opf.find(f".//{DC}title")
+    assert title_elem is not None
+    assert title_elem.text == title
 
 
 def test_placeholder_like_value_is_literal() -> None:
@@ -160,7 +162,6 @@ def test_missing_string_raises() -> None:
         fill_template("colophon.xhtml", {"TITLE": "t", "AUTHOR": "a"}, {}, "en")
 
 
-# Feature: create-draft-command, Property 13: Round trip
 @SETTINGS
 @given(title=names, author=names, translator=optional_names, source=st.sampled_from([SOURCE, None]))
 def test_round_trip(title: str, author: str, translator: str | None, source: str | None) -> None:
@@ -171,7 +172,6 @@ def test_round_trip(title: str, author: str, translator: str | None, source: str
         assert first == second
 
 
-# Feature: create-draft-command, Property 14: Bytes (no BOM, no CR)
 @SETTINGS
 @given(title=names, author=names)
 def test_written_bytes(title: str, author: str) -> None:
@@ -186,7 +186,6 @@ def test_written_bytes(title: str, author: str) -> None:
             assert _tree(parse_xml(data)) == _tree(root)
 
 
-# Feature: create-draft-command, Property 27: Template text follows the book language
 @SETTINGS
 @given(language=st.sampled_from(["fr", "fr-CA", "en", "en-GB", "de", "zz-Latn"]) | tags, title=names)
 def test_text_follows_language(language: str, title: str) -> None:
@@ -225,7 +224,6 @@ def test_french_and_unsupported_languages() -> None:
     assert contact("xx") == contact("en") != contact("fr")
 
 
-# Feature: create-draft-command, Property 28: Language written everywhere
 @SETTINGS
 @given(language=tags)
 def test_language_written_everywhere(language: str) -> None:
@@ -240,17 +238,20 @@ def test_language_written_everywhere(language: str) -> None:
         assert root.get("lang") == language
 
 
-# Feature: create-draft-command, Property 29: License is reflected everywhere
 @SETTINGS
 @given(license_id=license_ids, source=st.sampled_from([SOURCE, None]))
 def test_license_reflected(license_id: str, source: str | None) -> None:
-    """dc:rights and the uncopyright page carry the license URL; the source appears iff attribution (10.5-10.7)."""
+    """dc:rights and the uncopyright page carry the license URL; the source appears iff attribution."""
     lic = LICENSES[license_id]
     docs = build_all(license_=lic, source=source)
     opf = docs["content.opf"]
-    assert opf.find(f".//{DC}rights").text == lic.url  # pyright: ignore[reportOptionalMemberAccess]
+    rights_elem = opf.find(f".//{DC}rights")
+    assert rights_elem is not None
+    assert rights_elem.text == lic.url
     page = docs["uncopyright.xhtml"]
-    assert _by_id(page, "license-url").get("href") == lic.url  # pyright: ignore[reportOptionalMemberAccess]
+    license_elem = _by_id(page, "license-url")
+    assert license_elem is not None
+    assert license_elem.get("href") == lic.url
     assert (_by_id(page, "source-credit") is not None) == (lic.attribution and source is not None)
     assert (source is not None and lic.attribution) == (source is not None and source in _text(page))
     strings = load_strings("fr")

@@ -41,10 +41,10 @@ def test_fetch_request_shape(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_fetch_refuses_non_https(monkeypatch: pytest.MonkeyPatch) -> None:
     """Non-https URLs are refused before any connection is opened."""
 
-    def boom(*_args: object, **_kwargs: object) -> None:
+    def uncalled_urlopen(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("urlopen must not be called")
 
-    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    monkeypatch.setattr(urllib.request, "urlopen", uncalled_urlopen)
     for url in ("http://example.org/", "file:///etc/passwd", "ftp://example.org/"):
         with pytest.raises(ImporterError) as info:
             http_client.fetch(url)
@@ -54,7 +54,7 @@ def test_fetch_refuses_non_https(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     ("error", "status"),
     [
-        (urllib.error.HTTPError(URL, 404, "Not Found", None, None), 404),  # pyright: ignore[reportArgumentType]
+        (urllib.error.HTTPError(URL, 404, "Not Found", None, None), 404),  # pyright: ignore[reportArgumentType]  # ty: ignore[invalid-argument-type]
         (urllib.error.URLError("no route"), None),
         (TimeoutError("timed out"), None),
     ],

@@ -38,7 +38,7 @@ class DraftRequest:
         illustrator: Illustrator name, if any.
         email: Contact email, if any.
         source: Kind and normalized URL of the import source, if any.
-        license: The selected license.
+        license_: The selected license.
         output_dir: Directory in which the project directory is created.
         force: Replace an existing project directory.
     """
@@ -50,7 +50,7 @@ class DraftRequest:
     illustrator: str | None
     email: str | None
     source: tuple[SourceKind, str] | None
-    license: License
+    license_: License
     output_dir: Path
     force: bool
 
@@ -65,7 +65,7 @@ class DraftRequest:
         illustrator: str | None,
         email: str | None,
         source_url: str | None,
-        license: str | None,  # noqa: A002
+        license_: str | None,
         output_dir: Path,
         force: bool,
     ) -> DraftRequest:
@@ -83,7 +83,7 @@ class DraftRequest:
             illustrator: ``--illustrator`` value.
             email: ``--email`` value.
             source_url: ``--source-url`` value.
-            license: ``--license`` value.
+            license_: ``--license`` value.
             output_dir: ``--output-dir`` value.
             force: ``--force`` flag.
 
@@ -126,7 +126,7 @@ class DraftRequest:
 
         selected: License | None = None
         try:
-            selected = select_license(license, source[0] if source else None)
+            selected = select_license(license_, source[0] if source else None)
         except CletError as e:
             problems.append(str(e))
 

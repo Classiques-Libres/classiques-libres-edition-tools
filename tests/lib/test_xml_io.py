@@ -19,7 +19,7 @@ def test_write_xml_utf8_lf_no_bom(tmp_path: Path) -> None:
     root = parse_xml(f'<html xmlns="{XHTML_NS}"><p>é\r\nà</p></html>'.encode())
     out = tmp_path / "a.xhtml"
     write_xml(out, root)
-    data = out.read_bytes()
+    data: bytes = out.read_bytes()
     assert data.startswith(b"<?xml version='1.0' encoding='utf-8'?>")
     assert not data.startswith(b"\xef\xbb\xbf")
     assert b"\r" not in data

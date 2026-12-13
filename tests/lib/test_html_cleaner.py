@@ -17,6 +17,8 @@ from clet.lib.xml_io import XHTML_NS, parse_xml
 
 SETTINGS = settings(max_examples=100, deadline=None)
 
+type Element = etree._Element  # pyright: ignore[reportPrivateUsage]
+
 words = st.text(alphabet=st.characters(min_codepoint=ord("a"), max_codepoint=ord("z")), min_size=1, max_size=8)
 paragraph_texts = st.lists(words, min_size=1, max_size=6).map(" ".join)
 separators = st.sampled_from(["\n\n", "\n \n", "\n\n\n", "\r\n\r\n"])
@@ -31,25 +33,23 @@ noise_markup = st.sampled_from(
 )
 
 
-def _convert(html: str) -> list[etree._Element]:  # pyright: ignore[reportPrivateUsage]
+def _convert(html: str) -> list[Element]:
     """Parse, clean and convert an HTML snippet."""
     root = parse_html(html.encode("utf-8"))
     clean_wikisource(root)
     return to_xhtml(root, "en")
 
 
-# Feature: create-draft-command, Property 18: Plain-text fallback
 @SETTINGS
 @given(texts=st.lists(paragraph_texts, min_size=1, max_size=6), seps=st.lists(separators, min_size=6, max_size=6))
 def test_plain_text_fallback(texts: list[str], seps: list[str]) -> None:
     """N blank-line-separated paragraphs give N ``p`` elements with the same text (Requirement 5.3)."""
     text = "".join(t + s for t, s in zip(texts, seps, strict=False))
-    result = plain_text_to_paragraphs(text, "en")
+    result: list[Element] = plain_text_to_paragraphs(text, "en")
     assert [p.tag for p in result] == [f"{{{XHTML_NS}}}p"] * len(texts)
     assert [p.text for p in result] == texts
 
 
-# Feature: create-draft-command, Property 19: Noise removal
 @SETTINGS
 @given(noise=st.lists(noise_markup, min_size=1, max_size=5), real=paragraph_texts)
 def test_noise_removed_real_elements_remain(noise: list[str], real: str) -> None:
@@ -60,12 +60,11 @@ def test_noise_removed_real_elements_remain(noise: list[str], real: str) -> None
     assert [e.text for e in result] == [real, real]
 
 
-# Feature: create-draft-command, Property 13: Round trip (imported content)
 @SETTINGS
 @given(texts=st.lists(paragraph_texts, min_size=1, max_size=5))
 def test_imported_content_round_trip(texts: list[str]) -> None:
     """Imported XHTML serializes, parses and re-serializes to identical bytes (Requirements 4.3, 5.2)."""
-    html = "<html><body>" + "".join(f"<div><p>{t} &amp; <i>{t}</i></p></div>" for t in texts) + "</body></html>"
+    html: str = "<html><body>" + "".join(f"<div><p>{t} &amp; <i>{t}</i></p></div>" for t in texts) + "</body></html>"
     holder = etree.Element(f"{{{XHTML_NS}}}body")
     holder.extend(_convert(html))
     first = etree.tostring(holder, xml_declaration=True, encoding="utf-8")

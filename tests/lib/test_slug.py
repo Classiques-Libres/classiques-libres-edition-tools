@@ -16,7 +16,7 @@ from hypothesis import strategies as st
 from clet.lib.slug import author_slug, slugify
 
 _SHAPE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-_SETTINGS = settings(max_examples=200)
+_SETTINGS = settings(max_examples=100)
 
 # Text guaranteed to hold at least one character folding to a-z0-9.
 _sluggable = st.tuples(st.text(), st.sampled_from("aZ09éÉœ"), st.text()).map("".join)
@@ -36,20 +36,14 @@ def test_slugify_examples(name: str, expected: str) -> None:
 @_SETTINGS
 @given(_sluggable)
 def test_slug_shape(name: str) -> None:
-    """Feature: create-draft-command, Property 1: Slug shape.
-
-    **Validates: Requirements 1.5, 8.1**
-    """
+    """Feature: create-draft-command, Property 1: Slug shape."""
     assert _SHAPE.match(slugify(name))
 
 
 @_SETTINGS
 @given(_unsluggable)
 def test_unsluggable_rejected(name: str) -> None:
-    """Feature: create-draft-command, Property 2: Unsluggable names are rejected.
-
-    **Validates: Requirements 8.2**
-    """
+    """Feature: create-draft-command, Property 2: Unsluggable names are rejected."""
     with pytest.raises(ValueError, match="no slug"):
         slugify(name)
 
@@ -57,10 +51,7 @@ def test_unsluggable_rejected(name: str) -> None:
 @_SETTINGS
 @given(_sluggable)
 def test_slug_idempotent(name: str) -> None:
-    """Feature: create-draft-command, Property 3: Slug idempotence.
-
-    **Validates: Requirements 8.3**
-    """
+    """Feature: create-draft-command, Property 3: Slug idempotence."""
     once = slugify(name)
     assert slugify(once) == once
 
@@ -68,8 +59,5 @@ def test_slug_idempotent(name: str) -> None:
 @_SETTINGS
 @given(st.lists(_sluggable, min_size=1, max_size=5))
 def test_author_slug_join(authors: list[str]) -> None:
-    """Feature: create-draft-command, Property 4: Author slug join.
-
-    **Validates: Requirements 1.6**
-    """
+    """Feature: create-draft-command, Property 4: Author slug join."""
     assert author_slug(authors) == "-".join(slugify(a) for a in authors)

@@ -2,7 +2,18 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Supported book licenses and license selection."""
+"""Supported book licenses and license selection.
+
+Notes:
+-----
+This module refers to `Creative Commons licenses`_ (ex: CC BY-SA 4.0) and
+`Public Domain licenses`_ (CC0).
+
+.. _`Creative Commons licenses`:
+   https://creativecommons.org/licenses/
+.. _`Public Domain licenses`:
+   https://creativecommons.org/publicdomain/
+"""
 
 from __future__ import annotations
 
@@ -17,7 +28,7 @@ _logger = logging.getLogger(__name__)
 t = I18n(__name__, None)
 _ = t.gettranslation
 
-DEFAULT_LICENSE_ID = "cc0-1.0"
+DEFAULT_LICENSE_ID = "cc-by-sa-4.0"
 WIKISOURCE_LICENSE_ID = "cc-by-sa-4.0"
 
 
@@ -49,9 +60,9 @@ LICENSES: dict[str, License] = {
 def select_license(value: str | None, source_kind: SourceKind | None) -> License:
     """Pick the license for a draft.
 
-    Without ``value``, the default is ``cc0-1.0``, or ``cc-by-sa-4.0`` for a
-    Wikisource source (logged at info level). Explicit ``cc0-1.0`` with a
-    Wikisource source logs a warning.
+    Without ``value``, the default is ``cc-by-sa-4.0``. For public domain, one
+    must explicitly specify ``cc0-1.0``. Explicit ``cc0-1.0`` with a Wikisource
+    source logs a warning.
 
     Args:
         value: The ``--license`` value, matched case-insensitively, or None.

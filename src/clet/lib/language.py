@@ -2,7 +2,16 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Language tag validation and primary subtag extraction."""
+"""Language tag validation and primary subtag extraction.
+
+Notes:
+-----
+This module implements a subset of the syntax defined in `RFC 5646`_,
+"BCP 47: Tags for Identifying Languages".
+
+.. _`RFC 5646`:
+   https://www.rfc-editor.org/info/rfc5646/
+"""
 
 from __future__ import annotations
 

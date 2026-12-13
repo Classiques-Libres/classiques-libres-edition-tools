@@ -2,7 +2,16 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Slug generation for project directory names and identifiers."""
+"""Slug generation for project directory names and identifiers.
+
+Notes:
+-----
+Applies NFKD (Normalization Form Compatibility Decomposition), a Unicode
+normalization form that breaks characters down into their base components
+and compatibility equivalents while ordering combining marks consistently.
+
+Then drops combining marks and lowercases.
+"""
 
 from __future__ import annotations
 

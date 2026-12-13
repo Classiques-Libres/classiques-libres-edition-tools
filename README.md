@@ -68,8 +68,14 @@ uv run coverage html      # Generate HTML Coverage report
 
 To run other scanners (Bandit, pyscn)
 ```bash
-uvx bandit -c pyproject.toml -r .
-uvx pyscn@latest analyze .
+uvx bandit -c pyproject.toml -r .  # Run bandit security scan
+uvx pyscn@latest analyze .         # Run pyscn code quality analyser
+```
+
+To update dependencies in `uv.lock` without rewriting version bounds in `pyproject.toml`.
+```bash
+uv sync --upgrade                  # Upgrade all dependencies
+uv lock --upgrade-package <pkg>    # Upgrade individual package
 ```
 
 [badge-license]: https://img.shields.io/github/license/Classiques-Libres/edition-tools?color=blue

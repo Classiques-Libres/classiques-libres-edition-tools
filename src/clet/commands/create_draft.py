@@ -22,7 +22,6 @@ from clet.lib.licenses import LICENSES
 MAX_AUTHORS = 10
 MAX_AUTHOR_LEN = 200
 MAX_TITLE_LEN = 300
-MAX_LANGUAGE_LEN = 35
 
 # Configure logging
 _logger = logging.getLogger(__name__)
@@ -49,9 +48,7 @@ class CreateDraft(CletCommand):
             "--illustrator", type=_bounded(MAX_AUTHOR_LEN, "error.illustrator-length"), help=_("illustrator.help")
         )
         parser.add_argument("--email", help=_("email.help"))
-        parser.add_argument(
-            "--language", type=_bounded(MAX_LANGUAGE_LEN, "error.language-length"), help=_("language.help")
-        )
+        parser.add_argument("--language", type=str, help=_("language.help"))
         parser.add_argument("--source-url", help=_("source-url.help"))
         parser.add_argument("--output-dir", type=Path, default=Path.cwd(), help=_("output-dir.help"))
         parser.add_argument("--license", help=_("license.help").format(supported=", ".join(LICENSES)))
@@ -81,7 +78,7 @@ class CreateDraft(CletCommand):
             illustrator=args.illustrator,
             email=args.email,
             source_url=args.source_url,
-            license=args.license,
+            license_=args.license,
             output_dir=args.output_dir,
             force=args.force,
         )

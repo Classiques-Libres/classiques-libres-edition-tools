@@ -68,11 +68,11 @@ def test_cli_invalid_flag(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Captur
 
 @pytest.mark.parametrize(
     "flag, level",
-    [("-v", logging.DEBUG), ("create-draft", logging.INFO), ("-q", logging.WARNING)],
+    [("-v", logging.DEBUG), ("", logging.INFO), ("-q", logging.WARNING)],
     ids=["verbose", "default", "quiet"],
 )
 def test_log_level(monkeypatch: pytest.MonkeyPatch, flag: str, level: int) -> None:
     """Test that the CLI `-v` and `-q` flags works correctly."""
-    with contextlib.suppress(SystemExit):  # create-draft fails on missing options; the level is set before
+    with contextlib.suppress(SystemExit):  # Help (-h or no args) exits; the level is set before
         run_main(monkeypatch, flag)
     assert logging.getLogger().level == level

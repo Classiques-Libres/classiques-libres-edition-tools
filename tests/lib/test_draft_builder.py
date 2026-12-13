@@ -47,7 +47,7 @@ def _request(
         illustrator=illustrator,
         email=None,
         source_url=source_url,
-        license=None,
+        license_=None,
         output_dir=out,
         force=force,
     )
@@ -73,12 +73,10 @@ def _check_skeleton(project: Path) -> None:
     assert rootfiles[0].get("media-type") == "application/oebps-package+xml"
 
 
-# Feature: create-draft-command, Property 7: Correct skeleton
-# Feature: create-draft-command, Property 14: No BOM, no CR
 @settings(max_examples=25, deadline=None)
 @given(author=_NAMES, title=_NAMES)
 def test_skeleton_and_bytes(author: str, title: str) -> None:
-    """Skeleton is exact for any names, and no file has a BOM or CR (Requirements 1.4, 3.1, 3.2, 3.4, 3.8)."""
+    """Skeleton is exact for any names, and no file has a BOM or CR."""
     from clet.lib.slug import author_slug, slugify
 
     with tempfile.TemporaryDirectory() as d:
@@ -121,7 +119,9 @@ def test_ampersand_title_parses(tmp_path: Path) -> None:
         if f.suffix in {".xhtml", ".opf", ".xml", ".svg"}:
             etree.parse(f)
     opf = etree.parse(project / "src/epub/content.opf")
-    assert opf.find(f".//{_DC}title").text == "Guerre & Paix"  # pyright: ignore[reportOptionalMemberAccess]
+    title_elem = opf.find(f".//{_DC}title")
+    assert title_elem is not None
+    assert title_elem.text == "Guerre & Paix"
 
 
 # Feature: create-draft-command, Property 9: Existing directory untouched without force
@@ -234,13 +234,11 @@ def test_read_only_output_dir(tmp_path: Path) -> None:
         out.chmod(0o700)
 
 
-# Feature: create-draft-command, Property 22: No source means no fetch
 def test_no_source_never_fetches(tmp_path: Path) -> None:
-    """Without a source URL the fetch callable is never called (Requirement 5.5)."""
+    """Without a source URL the fetch callable is never called."""
     build_draft(_request(tmp_path), _no_fetch)
 
 
-# Import end to end (Requirements 4.7, 6.1, 6.5)
 def test_gutenberg_import_sets_source_and_metadata(tmp_path: Path) -> None:
     """Gutenberg: author/title come from the source; dc:source is the normalized URL; body is imported."""
     start, end = "*** START OF THE PROJECT GUTENBERG EBOOK X ***", "*** END OF THE PROJECT GUTENBERG EBOOK X ***"
@@ -252,7 +250,9 @@ def test_gutenberg_import_sets_source_and_metadata(tmp_path: Path) -> None:
     project = build_draft(req, lambda _u: page)
     assert project.name == "voltaire_candide"
     opf = etree.parse(project / "src/epub/content.opf")
-    assert opf.find(f".//{_DC}source").text == "https://www.gutenberg.org/ebooks/42"  # pyright: ignore[reportOptionalMemberAccess]
+    source_elem = opf.find(f".//{_DC}source")
+    assert source_elem is not None
+    assert source_elem.text == "https://www.gutenberg.org/ebooks/42"
     assert "Bonjour" in (project / "src/epub/text/body.xhtml").read_text(encoding="utf-8")
 
 
@@ -262,5 +262,7 @@ def test_wikisource_import_sets_source(tmp_path: Path) -> None:
     req = _request(tmp_path, source_url="http://fr.wikisource.org/wiki/Candide")
     project = build_draft(req, lambda _u: payload)
     opf = etree.parse(project / "src/epub/content.opf")
-    assert opf.find(f".//{_DC}source").text == "https://fr.wikisource.org/wiki/Candide"  # pyright: ignore[reportOptionalMemberAccess]
+    source_elem = opf.find(f".//{_DC}source")
+    assert source_elem is not None
+    assert source_elem.text == "https://fr.wikisource.org/wiki/Candide"
     assert "Salut" in (project / "src/epub/text/body.xhtml").read_text(encoding="utf-8")

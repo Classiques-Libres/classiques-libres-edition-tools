@@ -41,8 +41,7 @@ def write_xml(path: Path, root: Element) -> None:
     Raises:
         ValueError: If the serialized output contains a carriage return.
     """
-    data = etree.tostring(root, xml_declaration=True, encoding="utf-8")
+    data: bytes = etree.tostring(root, xml_declaration=True, encoding="utf-8")
     if b"\r" in data:
-        msg = "serialized XML contains a carriage return"
-        raise ValueError(msg)
+        raise ValueError("serialized XML contains a carriage return")
     path.write_bytes(data + b"\n")

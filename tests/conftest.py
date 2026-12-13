@@ -2,7 +2,6 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-# ty: ignore
 """Shared pytest fixtures: state isolation and factories for the test suite."""
 
 import locale
@@ -14,9 +13,9 @@ import pytest
 
 # Module-level ``Ì18n`` objects fix their language at import time, so pin the locale to English for the test suite.
 _real_getlocale = locale.getlocale
-locale.getlocale = lambda *args: ("en_GB", "UTF-8")  # type: ignore # ty: ignore[unused-ignore-comment]
+locale.getlocale = lambda *args: ("en_GB", "UTF-8")  # pyright: ignore[reportUnknownLambdaType]  # ty: ignore[invalid-assignment]
 try:
-    import clet.cli  # type: ignore # ty: ignore[unused-ignore-comment] # noqa: F401
+    import clet.cli  # pyright: ignore[reportUnusedImport]  # noqa: F401
     from clet.commands import *  # noqa: F403
 finally:
     locale.getlocale = _real_getlocale

@@ -18,12 +18,53 @@ DESCRIPTION_KEYS = [
     ("clet.cli", "description"),
     ("clet.commands.create_draft", "description.short"),
 ]
+SRC = importlib.resources.files("clet")
 
 
-def load(lang: str) -> dict[str, Any]:
+def load_translation_table_for(lang: str) -> dict[str, Any]:
     """Read a locale file straight from the package."""
     with importlib.resources.open_text(LOCALES_PACKAGE, f"{lang}.json") as file:
         return json.load(file)
+
+
+def used_keys() -> set[tuple[str, str]]:
+    """Collect ``(namespace, key)`` for every ``_("literal"[, "ns"])`` call in src/clet."""
+    found: set[tuple[str, str]] = set()
+    root = Path(str(SRC))
+    for path in root.rglob("*.py"):
+        module = ".".join(path.relative_to(root.parent).with_suffix("").parts)
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_"):
+                continue
+            args = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+            if args and len(args) == len(node.args):
+                found.add((args[1] if len(args) > 1 else module, args[0]))
+    return found
+
+
+def parity_problems(en: dict[str, Any], fr: dict[str, Any]) -> set[tuple[str, str]]:
+    """Return the ``(namespace, key)`` pairs present in only one of the two locale tables."""
+
+    def keys(d: dict[str, Any]) -> set[tuple[str, str]]:
+        return {(ns, k) for ns, v in d.items() for k in v}
+
+    return keys(en) ^ keys(fr)
+
+
+def test_used_keys_exist_in_both_locales() -> None:
+    """Every ``_()`` key used in src/clet is in en.json and fr.json."""
+    keys = used_keys()
+    assert keys
+    for lang in ("en", "fr"):
+        table = load_translation_table_for(lang)
+        assert not {(ns, k) for ns, k in keys if k not in table.get(ns, {})}, lang
+
+
+def test_locale_files_have_same_keys() -> None:
+    """A key present in only one locale file fails."""
+    assert not parity_problems(load_translation_table_for("en"), load_translation_table_for("fr"))
+    assert parity_problems({"a": {"k": "x"}}, {"a": {}}) == {("a", "k")}
+    assert parity_problems({"a": {}}, {"a": {"k": "x"}}) == {("a", "k")}
 
 
 @pytest.mark.parametrize("lang", ["en", "fr"])
@@ -31,13 +72,16 @@ def load(lang: str) -> dict[str, Any]:
 def test_existing_key_matches_json(lang: str, ns: str, key: str) -> None:
     """An existing key returns the JSON value, not the marker."""
     result = I18n(ns, lang).gettranslation(key)
-    assert result == load(lang)[ns][key]
+    assert result == load_translation_table_for(lang)[ns][key]
     assert result != MISSING_TRANSLATION
 
 
 def test_unknown_locale_falls_back_to_en() -> None:
     """An unknown locale uses the en strings."""
-    assert I18n("clet.cli", "zz").gettranslation("description") == load("en")["clet.cli"]["description"]
+    assert (
+        I18n("clet.cli", "zz").gettranslation("description")
+        == load_translation_table_for("en")["clet.cli"]["description"]
+    )
 
 
 def test_key_missing_in_locale_falls_back_to_en(
@@ -68,7 +112,7 @@ def test_namespace_none_reads_top_level(monkeypatch: pytest.MonkeyPatch) -> None
 def test_call_namespace_overrides_without_persisting() -> None:
     """A per-call namespace wins once and the constructor one stays."""
     t = I18n("clet.cli", "en")
-    en = load("en")
+    en = load_translation_table_for("en")
     assert (
         t.gettranslation("description.short", ns="clet.commands.create_draft")
         == en["clet.commands.create_draft"]["description.short"]
@@ -81,8 +125,8 @@ def test_call_language_overrides_without_persisting(monkeypatch: pytest.MonkeyPa
     """A per-call language wins, and an unknown one falls back to en."""
     monkeypatch.setattr("locale.getlocale", lambda: ("xx_XX", "UTF-8"))
     t = I18n("clet.cli", None)
-    assert t.gettranslation("description", lang=lang) == load(expected)["clet.cli"]["description"]
-    assert t.gettranslation("description") == load("en")["clet.cli"]["description"]
+    assert t.gettranslation("description", lang=lang) == load_translation_table_for(expected)["clet.cli"]["description"]
+    assert t.gettranslation("description") == load_translation_table_for("en")["clet.cli"]["description"]
 
 
 @pytest.mark.parametrize(
@@ -102,47 +146,4 @@ def test_default_language_from_locale(
     """With no language given, the system locale picks the file or en."""
     monkeypatch.setattr("locale.getlocale", lambda: loc)
     result = I18n("clet.cli", None).gettranslation("description")
-    assert result == load(expected)["clet.cli"]["description"]
-
-
-SRC = importlib.resources.files("clet")
-
-
-def used_keys() -> set[tuple[str, str]]:
-    """Collect ``(namespace, key)`` for every ``_("literal"[, "ns"])`` call in src/clet."""
-    found: set[tuple[str, str]] = set()
-    root = Path(str(SRC))
-    for path in root.rglob("*.py"):
-        module = ".".join(path.relative_to(root.parent).with_suffix("").parts)
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_"):
-                continue
-            args = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
-            if args and len(args) == len(node.args):
-                found.add((args[1] if len(args) > 1 else module, args[0]))
-    return found
-
-
-def parity_problems(en: dict[str, Any], fr: dict[str, Any]) -> set[tuple[str, str]]:
-    """Return the ``(namespace, key)`` pairs present in only one of the two locale tables."""
-
-    def keys(d: dict[str, Any]) -> set[tuple[str, str]]:
-        return {(ns, k) for ns, v in d.items() for k in v}
-
-    return keys(en) ^ keys(fr)
-
-
-def test_used_keys_exist_in_both_locales() -> None:
-    """Every ``_()`` key used in src/clet is in en.json and fr.json (Req 7.4, 7.7)."""
-    keys = used_keys()
-    assert keys
-    for lang in ("en", "fr"):
-        table = load(lang)
-        assert not {(ns, k) for ns, k in keys if k not in table.get(ns, {})}, lang
-
-
-def test_locale_files_have_same_keys() -> None:
-    """A key present in only one locale file fails (Req 7.7)."""
-    assert not parity_problems(load("en"), load("fr"))
-    assert parity_problems({"a": {"k": "x"}}, {"a": {}}) == {("a", "k")}
-    assert parity_problems({"a": {}}, {"a": {"k": "x"}}) == {("a", "k")}
+    assert result == load_translation_table_for(expected)["clet.cli"]["description"]

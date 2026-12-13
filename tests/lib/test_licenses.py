@@ -17,10 +17,10 @@ from clet.lib.importer import SourceKind
 from clet.lib.licenses import LICENSES, select_license
 
 
-def test_default_is_cc0() -> None:
-    """No value and no source gives cc0-1.0."""
-    assert select_license(None, None).id == "cc0-1.0"
-    assert select_license(None, SourceKind.GUTENBERG).id == "cc0-1.0"
+def test_default_is_cc_by_sa_4_0() -> None:
+    """No value and no source gives cc-by-sa-4.0."""
+    assert select_license(None, None).id == "cc-by-sa-4.0"
+    assert select_license(None, SourceKind.GUTENBERG).id == "cc-by-sa-4.0"
 
 
 def test_wikisource_default(caplog: pytest.LogCaptureFixture) -> None:
@@ -45,9 +45,9 @@ def test_case_insensitive(key: str) -> None:
 
 def test_unknown_lists_supported() -> None:
     """An unknown id raises CletError naming the supported ids."""
-    with pytest.raises(CletError) as exc:
+    with pytest.raises(CletError) as e:
         select_license("mit", None)
-    assert all(key in str(exc.value) for key in LICENSES)
+    assert all(key in str(e.value) for key in LICENSES)
 
 
 @pytest.mark.parametrize("key", list(LICENSES))

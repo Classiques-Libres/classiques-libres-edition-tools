@@ -94,9 +94,9 @@ def test_bounds() -> None:
     cd.CreateDraft().validate_arguments(_parse(*ten, "--title", "T", "--language", "fr"))
     with pytest.raises(SystemExit), cd.exit_on_error(cd._logger):  # pyright: ignore[reportPrivateUsage]
         cd.CreateDraft().validate_arguments(_parse(*ten, "--author", "a10", "--title", "T", "--language", "fr"))
+    assert _parse("--author", "x" * 200).author == ["x" * 200]
     assert _parse("--title", "x" * 300).title == "x" * 300
-    assert _parse("--language", "x" * 35).language == "x" * 35
-    for opt, n in (("--author", 201), ("--title", 301), ("--language", 36), ("--translator", 201)):
+    for opt, n in (("--author", 201), ("--title", 301), ("--translator", 201)):
         with pytest.raises(SystemExit):
             _parse(opt, "x" * n)
 

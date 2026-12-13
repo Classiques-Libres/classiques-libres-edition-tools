@@ -138,7 +138,7 @@ def _write_tree(
         templates.fill_content_opf(
             authors=authors,
             title=title,
-            license_=request.license,
+            license_=request.license_,
             source_url=source_url,
             strings=strings,
             language_tag=lang,
@@ -165,7 +165,9 @@ def _write_tree(
     write_xml(text / "imprint.xhtml", templates.fill_template("imprint.xhtml", {}, strings, lang))
     write_xml(
         text / "uncopyright.xhtml",
-        templates.fill_uncopyright(license_=request.license, source_url=source_url, strings=strings, language_tag=lang),
+        templates.fill_uncopyright(
+            license_=request.license_, source_url=source_url, strings=strings, language_tag=lang
+        ),
     )
     # Req 6.1 open point: the stub (with its title heading, needed by build-toc) is kept without source.
     body_root = templates.fill_template("body.xhtml", {"TITLE": title}, strings, lang)
