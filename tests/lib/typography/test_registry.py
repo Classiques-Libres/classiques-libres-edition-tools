@@ -6,11 +6,19 @@
 
 from __future__ import annotations
 
+import sys
+from typing import TYPE_CHECKING
+
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from clet.lib.typography.registry import apply_typography
+from clet.lib import typography
+from clet.lib.typography import typography_registry
+from clet.lib.typography.typography_registry import apply_typography, register_typography
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _NBSP = "\u00a0"
 # Dense alphabet of characters the rules react to, plus plain letters.
@@ -60,3 +68,30 @@ def test_french_examples(text: str, expected: str) -> None:
     """Concrete French cases, including the ones that must stay untouched."""
     assert apply_typography("fr", text) == expected
     assert apply_typography("fr", expected) == expected
+
+
+def test_discovers_and_dispatches_new_typography(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A new language module needs no central declaration."""
+    apply_typography("en", "text")
+    monkeypatch.setattr(typography_registry, "_REGISTRY", typography_registry._REGISTRY.copy())  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(typography, "__path__", [*typography.__path__, str(tmp_path)])
+    (tmp_path / "example.py").write_text(
+        "from clet.lib.typography.typography_registry import register_typography\n"
+        "@register_typography('zz')\n"
+        "def typogrify(text):\n"
+        "    return text.upper()\n",
+        encoding="utf-8",
+    )
+    typography_registry._load_typography.cache_clear()  # pyright: ignore[reportPrivateUsage]
+    try:
+        assert apply_typography("zz-XX", "hello") == "HELLO"
+    finally:
+        sys.modules.pop("clet.lib.typography.example", None)
+        typography_registry._load_typography.cache_clear()  # pyright: ignore[reportPrivateUsage]
+
+
+def test_duplicate_typography_language_rejected() -> None:
+    """Duplicate identifiers cannot silently override existing rules."""
+    apply_typography("en", "text")
+    with pytest.raises(ValueError, match="Duplicate typography"):
+        register_typography("en")(lambda text: text)

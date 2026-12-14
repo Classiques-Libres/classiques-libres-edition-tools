@@ -39,6 +39,14 @@ The edition process generally includes the following steps, in order:
 12. lint
 13. build
 
+## Extending importers and typography
+
+An importer in `src/clet/lib/importers/*_importer.py` registers its URL matcher
+and import function with `register_importer` from `importer_registry`. A module
+in `src/clet/lib/typography/` registers its language and text transformation
+with `register_typography` from `typography_registry`. Both registries discover
+their modules automatically and reject duplicate identifiers.
+
 ## Running tests and code checks
 
 To format and lint:

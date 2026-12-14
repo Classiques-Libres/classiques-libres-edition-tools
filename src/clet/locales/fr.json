@@ -42,9 +42,9 @@
         "warning.wikisource-cc0": "Les textes Wikisource sont généralement sous licence {license} ; cc0-1.0 peut être incompatible.",
         "error.unknown-license": "licence inconnue {value!r} ; licences prises en charge : {supported}."
     },
-    "clet.lib.importer": {
+    "clet.lib.importers.importer_registry": {
         "error.unsupported-scheme": "URL source non prise en charge {url!r} : seules les URL http et https sont autorisées ; hôtes pris en charge : {hosts}.",
-        "error.unsupported-source": "URL source non prise en charge {url!r} : un ebook du Projet Gutenberg ou une page Wikisource est attendu ; hôtes pris en charge : {hosts}."
+        "error.unsupported-source": "URL source non prise en charge {url!r} ; hôtes pris en charge : {hosts}."
     },
     "clet.lib.html_cleaner": {
         "error.not-utf8": "le contenu téléchargé n'est pas de l'UTF-8 valide."
@@ -54,11 +54,11 @@
         "error.http-status": "impossible de télécharger {url} : HTTP {status} ({reason}).",
         "error.request-failed": "impossible de télécharger {url} : {reason}."
     },
-    "clet.lib.gutenberg_importer": {
+    "clet.lib.importers.gutenberg_importer": {
         "error.not-available": "impossible de télécharger l'ebook depuis {url} : {reason}",
         "error.not-utf8": "le texte téléchargé depuis {url} n'est pas de l'UTF-8 valide."
     },
-    "clet.lib.wikisource_importer": {
+    "clet.lib.importers.wikisource_importer": {
         "error.api": "l'API de {host} a renvoyé une erreur : {reason}",
         "error.not-json": "la réponse de {url} n'est pas du JSON valide.",
         "error.no-text": "la réponse de {url} ne contient pas le texte de la page.",

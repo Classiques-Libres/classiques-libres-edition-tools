@@ -15,7 +15,7 @@ from lxml import etree
 
 from clet.errors import ImporterError
 from clet.i18n import I18n
-from clet.lib.typography.registry import apply_typography
+from clet.lib.typography.typography_registry import apply_typography
 from clet.lib.xml_io import XHTML_NS
 
 if TYPE_CHECKING:

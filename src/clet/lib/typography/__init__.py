@@ -2,4 +2,4 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Language-specific typography rules, looked up through ``registry``."""
+"""Language-specific typography rules, looked up through ``typography_registry``."""

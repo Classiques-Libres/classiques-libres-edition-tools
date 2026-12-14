@@ -23,7 +23,7 @@ from clet.lib.templates import (
     fill_template,
     fill_uncopyright,
 )
-from clet.lib.typography.registry import apply_typography
+from clet.lib.typography.typography_registry import apply_typography
 from clet.lib.xml_io import XHTML_NS, Element, parse_xml, write_xml
 
 DC = "{http://purl.org/dc/elements/1.1/}"

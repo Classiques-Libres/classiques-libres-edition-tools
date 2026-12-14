@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from clet.lib.typography.typography_registry import register_typography
+
 _NBSP = "\u00a0"
 _PAIR_RE = re.compile(r'"([^"]*)"')
 _OPEN_RE = re.compile(f"«[ {_NBSP}]*")
@@ -19,6 +21,7 @@ _APOSTROPHE_RE = re.compile(r"(?<=[^\W\d_])'(?=[^\W\d_])")
 _MARK_RE = re.compile(rf"(?<=[^\s:;!?])[ {_NBSP}]?([:;!?])(?=\s|$|[»)\]])")
 
 
+@register_typography("fr")
 def typogrify(text: str) -> str:
     """Apply French typography to a string.
 

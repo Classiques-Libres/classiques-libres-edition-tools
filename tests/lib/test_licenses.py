@@ -13,7 +13,7 @@ from importlib import resources
 import pytest
 
 from clet.errors import CletError
-from clet.lib.importer import SourceKind
+from clet.lib.importers.importer_registry import SourceKind
 from clet.lib.licenses import LICENSES, select_license
 
 

@@ -13,10 +13,10 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from clet.errors import ImporterError
 from clet.i18n import I18n
 from clet.lib import html_cleaner
-from clet.lib.importer import ImportResult
+from clet.lib.importers.importer_registry import ImportResult, SourceKind, register_importer
 
 if TYPE_CHECKING:
-    from clet.lib.importer import Fetch
+    from clet.lib.importers.importer_registry import Fetch
 
 t = I18n(__name__, None)
 _ = t.gettranslation
@@ -40,6 +40,16 @@ def _get(obj: object, key: str) -> Any:
     return cast("dict[str, Any]", obj).get(key) if isinstance(obj, dict) else None
 
 
+def _matches(url: str) -> bool:
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if host != "wikisource.org" and not host.endswith(".wikisource.org"):
+        return False
+    title = parts.path.removeprefix("/wiki/") if parts.path.startswith("/wiki/") else ""
+    return bool(title or parse_qs(parts.query).get("title", [""])[0])
+
+
+@register_importer(SourceKind.WIKISOURCE, "*.wikisource.org", _matches)
 def import_wikisource(url: str, language_tag: str, fetch: Fetch) -> ImportResult:
     """Download a Wikisource page through its host's API and convert it to XHTML.
 

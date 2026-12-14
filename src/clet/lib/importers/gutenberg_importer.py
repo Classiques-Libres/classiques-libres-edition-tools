@@ -13,10 +13,10 @@ from urllib.parse import urlsplit
 from clet.errors import ImporterError
 from clet.i18n import I18n
 from clet.lib import html_cleaner
-from clet.lib.importer import ImportResult, _gutenberg_number  # pyright: ignore[reportPrivateUsage]
+from clet.lib.importers.importer_registry import ImportResult, SourceKind, register_importer
 
 if TYPE_CHECKING:
-    from clet.lib.importer import Fetch
+    from clet.lib.importers.importer_registry import Fetch
     from clet.lib.xml_io import Element
 
 t = I18n(__name__, None)
@@ -25,6 +25,7 @@ _ = t.gettranslation
 _START = "*** START OF"
 _END = "*** END OF"
 _CACHE_URL = "https://www.gutenberg.org/cache/epub/{n}/pg{n}"
+_GUTENBERG_PATH = re.compile(r"/ebooks/([1-9][0-9]{0,6})/?|/files/([1-9][0-9]{0,6})/.*")
 _HEADER = {
     "title": re.compile(r"^Title:[^\S\n]*(\S[^\n]*)$", re.MULTILINE),
     "author": re.compile(r"^Author:[^\S\n]*(\S[^\n]*)$", re.MULTILINE),
@@ -43,7 +44,19 @@ def parse_gutenberg_id(url: str) -> int | None:
     parts = urlsplit(url.strip())
     if (parts.hostname or "").lower() not in ("gutenberg.org", "www.gutenberg.org"):
         return None
-    return _gutenberg_number(parts.path)
+    match = _GUTENBERG_PATH.fullmatch(parts.path)
+    return int(match[1] or match[2]) if match else None
+
+
+@register_importer(
+    SourceKind.GUTENBERG, "gutenberg.org, www.gutenberg.org", lambda url: parse_gutenberg_id(url) is not None
+)
+def _import_url(url: str, language_tag: str, fetch: Fetch) -> ImportResult:
+    """Import a previously classified Gutenberg URL."""
+    number = parse_gutenberg_id(url)
+    if number is None:
+        raise ValueError(f"Invalid Gutenberg URL: {url}")
+    return import_gutenberg(number, url, language_tag, fetch)
 
 
 def strip_banners(text: str) -> str:

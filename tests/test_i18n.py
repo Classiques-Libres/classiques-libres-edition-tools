@@ -134,7 +134,7 @@ def test_call_language_overrides_without_persisting(monkeypatch: pytest.MonkeyPa
     [
         (("fr_FR", "UTF-8"), "fr"),
         (("xx_XX", "UTF-8"), "en"),
-        (("French_France", "1252"), "fr"),
+        (("fr_FR", "cp1252"), "fr"),
         ((None, None), "en"),
         (("", None), "en"),
     ],

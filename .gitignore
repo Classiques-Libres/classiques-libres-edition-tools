@@ -17,6 +17,9 @@ $RECYCLE.BIN/
 __pycache__/
 *.py[oc]
 .python-version
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
 
 # Virtual environments
 .venv

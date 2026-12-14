@@ -14,8 +14,8 @@ import pytest
 
 from clet.errors import ReportedError
 from clet.lib.draft_request import DraftRequest
-from clet.lib.gutenberg_importer import _flip_author  # pyright: ignore[reportPrivateUsage]
-from clet.lib.importer import SourceKind
+from clet.lib.importers.gutenberg_importer import _flip_author  # pyright: ignore[reportPrivateUsage]
+from clet.lib.importers.importer_registry import SourceKind
 
 GUTENBERG = "http://www.gutenberg.org/ebooks/42"
 

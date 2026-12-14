@@ -17,7 +17,7 @@ from lxml import etree
 from clet.errors import CletError
 from clet.i18n import I18n
 from clet.lib.slug import author_slug, slugify
-from clet.lib.typography.registry import apply_typography
+from clet.lib.typography.typography_registry import apply_typography
 from clet.lib.xml_io import XHTML_NS, Element, parse_xml
 
 if TYPE_CHECKING:

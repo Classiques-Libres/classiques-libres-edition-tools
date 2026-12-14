@@ -2,19 +2,21 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Source importers (Project Gutenberg, Wikisource): classification and dispatch."""
+"""Discover, register, and dispatch source importers."""
 
 from __future__ import annotations
 
-import re
+import importlib
+import pkgutil
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
+from functools import cache
 from typing import TYPE_CHECKING
-from urllib.parse import parse_qs, urlsplit, urlunsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from clet.errors import UnsupportedSourceError
 from clet.i18n import I18n
-from clet.lib import http_client
+from clet.lib import http_client, importers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -24,14 +26,9 @@ if TYPE_CHECKING:
 t = I18n(__name__, None)
 _ = t.gettranslation
 
-SUPPORTED_HOSTS = "gutenberg.org, www.gutenberg.org, *.wikisource.org"
 
-_GUTENBERG_HOSTS = frozenset({"gutenberg.org", "www.gutenberg.org"})
-_GUTENBERG_PATH = re.compile(r"/ebooks/([1-9][0-9]{0,6})/?|/files/([1-9][0-9]{0,6})/.*")
-
-
-class SourceKind(Enum):
-    """Kind of online source a draft text can be imported from."""
+class SourceKind(StrEnum):
+    """Source kinds with special draft validation or licensing rules."""
 
     GUTENBERG = "gutenberg"
     WIKISOURCE = "wikisource"
@@ -55,6 +52,57 @@ class ImportResult:
 
 
 type Fetch = Callable[[str], bytes]
+type ImportFunction = Callable[[str, str, Fetch], ImportResult]
+
+
+@dataclass(frozen=True)
+class _Importer:
+    kind: str
+    hosts: str
+    matches: Callable[[str], bool]
+    import_text: ImportFunction
+
+
+_REGISTRY: dict[str, _Importer] = {}
+
+
+def register_importer(
+    kind: str, hosts: str, matches: Callable[[str], bool]
+) -> Callable[[ImportFunction], ImportFunction]:
+    """Register an importer and its offline URL predicate.
+
+    Args:
+        kind: Unique source identifier.
+        hosts: Description of supported hosts for error messages.
+        matches: Predicate identifying URLs handled by the importer.
+
+    Returns:
+        A decorator registering the import function.
+
+    Raises:
+        ValueError: If the source identifier is already registered.
+    """
+
+    def register(import_text: ImportFunction) -> ImportFunction:
+        if kind in _REGISTRY:
+            raise ValueError(f"Duplicate importer: {kind}")
+        _REGISTRY[kind] = _Importer(kind, hosts, matches, import_text)
+        return import_text
+
+    return register
+
+
+@cache
+def _load_importers() -> None:
+    """Import built-in importer modules so their decorators register them."""
+    for module in pkgutil.iter_modules(importers.__path__, f"{importers.__name__}."):
+        if module.name.endswith("_importer"):
+            importlib.import_module(module.name)
+
+
+def _supported_hosts() -> str:
+    _load_importers()
+    return ", ".join(importer.hosts for importer in _REGISTRY.values())
 
 
 def normalize_url(url: str) -> str:
@@ -71,17 +119,11 @@ def normalize_url(url: str) -> str:
     """
     parts = urlsplit(url.strip())
     if parts.scheme.lower() not in ("http", "https"):
-        raise UnsupportedSourceError(_("error.unsupported-scheme").format(url=url, hosts=SUPPORTED_HOSTS))
+        raise UnsupportedSourceError(_("error.unsupported-scheme").format(url=url, hosts=_supported_hosts()))
     return urlunsplit(parts._replace(scheme="https"))
 
 
-def _gutenberg_number(path: str) -> int | None:
-    """Return the ebook number of a Gutenberg URL path, or None."""
-    m = _GUTENBERG_PATH.fullmatch(path)
-    return int(m[1] or m[2]) if m else None
-
-
-def classify_source(url: str) -> tuple[SourceKind, str]:
+def classify_source(url: str) -> tuple[str, str]:
     """Classify a source URL without any network access.
 
     Args:
@@ -94,15 +136,11 @@ def classify_source(url: str) -> tuple[SourceKind, str]:
         UnsupportedSourceError: If the scheme, host or path is not supported.
     """
     normalized = normalize_url(url)
-    parts = urlsplit(normalized)
-    host = (parts.hostname or "").lower()
-    if host in _GUTENBERG_HOSTS and _gutenberg_number(parts.path) is not None:
-        return SourceKind.GUTENBERG, normalized
-    if host == "wikisource.org" or host.endswith(".wikisource.org"):
-        title = parts.path.removeprefix("/wiki/") if parts.path.startswith("/wiki/") else ""
-        if title or parse_qs(parts.query).get("title", [""])[0]:
-            return SourceKind.WIKISOURCE, normalized
-    raise UnsupportedSourceError(_("error.unsupported-source").format(url=url, hosts=SUPPORTED_HOSTS))
+    _load_importers()
+    for importer in _REGISTRY.values():
+        if importer.matches(normalized):
+            return importer.kind, normalized
+    raise UnsupportedSourceError(_("error.unsupported-source").format(url=url, hosts=_supported_hosts()))
 
 
 def import_source(url: str, language_tag: str, fetch: Fetch = http_client.fetch) -> ImportResult:
@@ -120,13 +158,5 @@ def import_source(url: str, language_tag: str, fetch: Fetch = http_client.fetch)
         UnsupportedSourceError: If the URL is not a supported source.
         ImporterError: If the download or the content fails.
     """
-    # Imported lazily: the importer modules import this one.
     kind, normalized = classify_source(url)
-    number = _gutenberg_number(urlsplit(normalized).path)
-    if kind is SourceKind.GUTENBERG and number is not None:
-        from clet.lib.gutenberg_importer import import_gutenberg
-
-        return import_gutenberg(number, normalized, language_tag, fetch)
-    from clet.lib.wikisource_importer import import_wikisource
-
-    return import_wikisource(normalized, language_tag, fetch)
+    return _REGISTRY[kind].import_text(normalized, language_tag, fetch)

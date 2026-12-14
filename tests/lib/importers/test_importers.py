@@ -18,9 +18,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from clet.errors import ImporterError, UnsupportedSourceError
-from clet.lib.gutenberg_importer import parse_gutenberg_id, strip_banners
-from clet.lib.importer import SourceKind, classify_source, import_source, normalize_url
-from clet.lib.wikisource_importer import import_wikisource
+from clet.lib.importers.gutenberg_importer import parse_gutenberg_id, strip_banners
+from clet.lib.importers.importer_registry import SourceKind, classify_source, import_source, normalize_url
+from clet.lib.importers.wikisource_importer import import_wikisource
 
 if TYPE_CHECKING:
     from clet.lib.xml_io import Element

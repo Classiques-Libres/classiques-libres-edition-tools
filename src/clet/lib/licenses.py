@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 from clet.errors import CletError
 from clet.i18n import I18n
-from clet.lib.importer import SourceKind
+from clet.lib.importers.importer_registry import SourceKind
 
 _logger = logging.getLogger(__name__)
 t = I18n(__name__, None)
@@ -57,7 +57,7 @@ LICENSES: dict[str, License] = {
 }
 
 
-def select_license(value: str | None, source_kind: SourceKind | None) -> License:
+def select_license(value: str | None, source_kind: str | None) -> License:
     """Pick the license for a draft.
 
     Without ``value``, the default is ``cc-by-sa-4.0``. For public domain, one
@@ -74,7 +74,7 @@ def select_license(value: str | None, source_kind: SourceKind | None) -> License
     Raises:
         CletError: If ``value`` is not a supported license id.
     """
-    wikisource = source_kind is SourceKind.WIKISOURCE
+    wikisource = source_kind == SourceKind.WIKISOURCE
     if value is None:
         if wikisource:
             _logger.info(_("info.wikisource-default").format(license=WIKISOURCE_LICENSE_ID))

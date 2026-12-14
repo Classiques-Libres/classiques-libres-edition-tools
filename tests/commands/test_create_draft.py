@@ -18,7 +18,7 @@ from clet import cli
 from clet.commands import create_draft as cd
 from clet.commands.clet_command import CMD_REGISTRY
 from clet.lib.draft_builder import build_draft
-from clet.lib.importer import Fetch
+from clet.lib.importers.importer_registry import Fetch
 
 
 def run_main(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:

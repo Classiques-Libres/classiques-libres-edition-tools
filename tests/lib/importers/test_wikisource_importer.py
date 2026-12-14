@@ -2,7 +2,7 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Tests for clet.lib.wikisource_importer."""
+"""Tests for the Wikisource importer."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from clet.errors import ImporterError
-from clet.lib.wikisource_importer import import_wikisource
+from clet.lib.importers.wikisource_importer import import_wikisource
 
 if TYPE_CHECKING:
-    from clet.lib.importer import Fetch
+    from clet.lib.importers.importer_registry import Fetch
 
 _API = (
     "https://fr.wikisource.org/w/api.php?action=parse&page={}&prop=text&redirects=1"

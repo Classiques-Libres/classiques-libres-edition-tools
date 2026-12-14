@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from clet.errors import CletError, ReportedError
 from clet.i18n import I18n
-from clet.lib.importer import SourceKind, classify_source
+from clet.lib.importers.importer_registry import SourceKind, classify_source
 from clet.lib.language import is_valid_language_tag
 from clet.lib.licenses import License, select_license
 from clet.lib.slug import slugify
@@ -49,7 +49,7 @@ class DraftRequest:
     translator: str | None
     illustrator: str | None
     email: str | None
-    source: tuple[SourceKind, str] | None
+    source: tuple[str, str] | None
     license_: License
     output_dir: Path
     force: bool
@@ -95,13 +95,13 @@ class DraftRequest:
         """
         problems: list[str] = []
 
-        source: tuple[SourceKind, str] | None = None
+        source: tuple[str, str] | None = None
         if source_url is not None:
             try:
                 source = classify_source(source_url)
             except CletError as e:
                 problems.append(str(e))
-        gutenberg = source is not None and source[0] is SourceKind.GUTENBERG
+        gutenberg = source is not None and source[0] == SourceKind.GUTENBERG
 
         authors = tuple(author or ())
         if not authors and not gutenberg:

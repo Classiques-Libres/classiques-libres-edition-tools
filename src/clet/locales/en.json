@@ -42,9 +42,9 @@
         "warning.wikisource-cc0": "Wikisource texts are usually licensed {license}; cc0-1.0 may not be compatible.",
         "error.unknown-license": "unknown license {value!r}; supported licenses: {supported}."
     },
-    "clet.lib.importer": {
+    "clet.lib.importers.importer_registry": {
         "error.unsupported-scheme": "unsupported source URL {url!r}: only http and https URLs are allowed; supported hosts: {hosts}.",
-        "error.unsupported-source": "unsupported source URL {url!r}: expected a Project Gutenberg ebook or a Wikisource page; supported hosts: {hosts}."
+        "error.unsupported-source": "unsupported source URL {url!r}; supported hosts: {hosts}."
     },
     "clet.lib.html_cleaner": {
         "error.not-utf8": "the downloaded content is not valid UTF-8."
@@ -54,11 +54,11 @@
         "error.http-status": "could not download {url}: HTTP {status} ({reason}).",
         "error.request-failed": "could not download {url}: {reason}."
     },
-    "clet.lib.gutenberg_importer": {
+    "clet.lib.importers.gutenberg_importer": {
         "error.not-available": "could not download the ebook from {url}: {reason}",
         "error.not-utf8": "the text downloaded from {url} is not valid UTF-8."
     },
-    "clet.lib.wikisource_importer": {
+    "clet.lib.importers.wikisource_importer": {
         "error.api": "the {host} API returned an error: {reason}",
         "error.not-json": "the response from {url} is not valid JSON.",
         "error.no-text": "the response from {url} does not contain the page text.",

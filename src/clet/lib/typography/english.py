@@ -11,12 +11,15 @@ from __future__ import annotations
 
 import re
 
+from clet.lib.typography.typography_registry import register_typography
+
 _NBSP = "\u00a0"
 # A quote is "opening" at the start of text or after whitespace, an opening bracket or a dash.
 _OPENING = r"(?<![^\s(\[\u2014\u2013])"
 _DASH_RE = re.compile(r"(?<=\w) +- +(?=\w)|(?<=\w) *-- *(?=\w)")
 
 
+@register_typography("en")
 def typogrify(text: str) -> str:
     """Apply English typography to a string.
 

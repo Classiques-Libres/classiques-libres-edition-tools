@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from clet.errors import CletError, ReportedError
 from clet.i18n import I18n
 from clet.lib import http_client, templates
-from clet.lib.importer import Fetch, import_source
+from clet.lib.importers.importer_registry import Fetch, import_source
 from clet.lib.slug import author_slug, slugify
 from clet.lib.strings import load_strings
 from clet.lib.xml_io import XHTML_NS, write_xml
