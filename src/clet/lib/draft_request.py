@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from clet.errors import CletError, ReportedError
 from clet.i18n import I18n
-from clet.lib.importers.importer_registry import SourceKind, classify_source
+from clet.lib.importers.importer_registry import classify_source, source_capabilities
 from clet.lib.language import is_valid_language_tag
 from clet.lib.licenses import License, select_license
 from clet.lib.slug import slugify
@@ -31,8 +31,8 @@ class DraftRequest:
     """A validated ``create-draft`` request.
 
     Attributes:
-        authors: Author names in command-line order; may be empty only for a Gutenberg source.
-        title: Title of the work; None only for a Gutenberg source.
+        authors: Author names in command-line order; may be empty if the source can supply one.
+        title: Title of the work; None if the source can supply it.
         language: Language tag, exactly as given.
         translator: Translator name, if any.
         illustrator: Illustrator name, if any.
@@ -72,8 +72,8 @@ class DraftRequest:
         """Validate the options offline.
 
         Every problem is logged, then a single error is raised, so one run names
-        them all. Author and title are optional only for a Gutenberg source
-        (they are re-checked after the import).
+        them all. Author and title may be omitted if the source can supply
+        them; they are re-checked after the import.
 
         Args:
             author: ``--author`` values.
@@ -101,16 +101,16 @@ class DraftRequest:
                 source = classify_source(source_url)
             except CletError as e:
                 problems.append(str(e))
-        gutenberg = source is not None and source[0] == SourceKind.GUTENBERG
+        capabilities = source_capabilities(source) if source else None
 
         authors = tuple(author or ())
-        if not authors and not gutenberg:
+        if not authors and not (capabilities and capabilities.author):
             problems.append(_("error.missing-option").format(option="--author"))
         for a in authors:
             _check_text("--author", a, problems, sluggable=True)
 
         if title is None:
-            if not gutenberg:
+            if not (capabilities and capabilities.title):
                 problems.append(_("error.missing-option").format(option="--title"))
         else:
             _check_text("--title", title, problems, sluggable=True)
@@ -126,11 +126,11 @@ class DraftRequest:
 
         selected: License | None = None
         try:
-            selected = select_license(license_, source[0] if source else None)
+            selected = select_license(license_, capabilities.license_rules if capabilities else None)
         except CletError as e:
             problems.append(str(e))
 
-        if problems or selected is None or language is None or (title is None and not gutenberg):
+        if problems or selected is None or language is None:
             for problem in problems:
                 _logger.error(problem)
             raise ReportedError(_("error.invalid-options").format(count=len(problems)))

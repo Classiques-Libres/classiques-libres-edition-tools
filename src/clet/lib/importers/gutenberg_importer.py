@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from clet.errors import ImporterError
 from clet.i18n import I18n
 from clet.lib import html_cleaner
-from clet.lib.importers.importer_registry import ImportResult, SourceKind, register_importer
+from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer
 
 if TYPE_CHECKING:
     from clet.lib.importers.importer_registry import Fetch
@@ -49,7 +49,10 @@ def parse_gutenberg_id(url: str) -> int | None:
 
 
 @register_importer(
-    SourceKind.GUTENBERG, "gutenberg.org, www.gutenberg.org", lambda url: parse_gutenberg_id(url) is not None
+    "gutenberg",
+    "gutenberg.org, www.gutenberg.org",
+    lambda url: parse_gutenberg_id(url) is not None,
+    capabilities=lambda _url: SourceCapabilities(author=True, title=True),
 )
 def _import_url(url: str, language_tag: str, fetch: Fetch) -> ImportResult:
     """Import a previously classified Gutenberg URL."""

@@ -41,8 +41,12 @@ The edition process generally includes the following steps, in order:
 
 ## Extending importers and typography
 
-An importer in `src/clet/lib/importers/*_importer.py` registers its URL matcher
-and import function with `register_importer` from `importer_registry`. A module
+An importer in `src/clet/lib/importers/*_importer.py` registers its identifier,
+URL matcher, import function, and a capabilities function with `register_importer`
+from `importer_registry`. The capabilities function receives the normalized URL
+and declares whether the importer can supply the author and title, as well as
+any source-specific default license and warnings. Missing metadata is checked
+again after import. A module
 in `src/clet/lib/typography/` registers its language and text transformation
 with `register_typography` from `typography_registry`. Both registries discover
 their modules automatically and reject duplicate identifiers.

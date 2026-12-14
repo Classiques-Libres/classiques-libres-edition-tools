@@ -19,7 +19,7 @@ from hypothesis import strategies as st
 
 from clet.errors import ImporterError, UnsupportedSourceError
 from clet.lib.importers.gutenberg_importer import parse_gutenberg_id, strip_banners
-from clet.lib.importers.importer_registry import SourceKind, classify_source, import_source, normalize_url
+from clet.lib.importers.importer_registry import classify_source, import_source, normalize_url
 from clet.lib.importers.wikisource_importer import import_wikisource
 
 if TYPE_CHECKING:
@@ -54,7 +54,7 @@ def test_gutenberg_url_round_trip(n: int, scheme: str, host: str) -> None:
     """Both URL forms give back n; 0 and 8-digit numbers are rejected."""
     for url in (f"{scheme}://{host}/ebooks/{n}", f"{scheme}://{host}/files/{n}/{n}-h/{n}-h.htm"):
         assert parse_gutenberg_id(url) == n
-        assert classify_source(url)[0] is SourceKind.GUTENBERG
+        assert classify_source(url)[0] == "gutenberg"
 
 
 @pytest.mark.parametrize("n", [0, 10_000_000, 12_345_678])

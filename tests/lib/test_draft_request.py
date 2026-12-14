@@ -14,8 +14,10 @@ import pytest
 
 from clet.errors import ReportedError
 from clet.lib.draft_request import DraftRequest
+from clet.lib.importers import importer_registry
 from clet.lib.importers.gutenberg_importer import _flip_author  # pyright: ignore[reportPrivateUsage]
-from clet.lib.importers.importer_registry import SourceKind
+from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer
+from clet.lib.licenses import LicenseRules
 
 GUTENBERG = "http://www.gutenberg.org/ebooks/42"
 
@@ -48,7 +50,7 @@ def test_gutenberg_makes_author_and_title_optional() -> None:
     """Gutenberg sources may omit author and title; the URL is upgraded to https."""
     req = DraftRequest.from_options(**_opts(author=None, title=None, source_url=GUTENBERG))
     assert req.source is not None
-    assert req.source[0] is SourceKind.GUTENBERG
+    assert req.source[0] == "gutenberg"
     assert req.source[1].startswith("https://")
 
 
@@ -102,3 +104,49 @@ def test_validation_errors_create_nothing_and_name_every_problem(
 def test_valid_email_is_accepted() -> None:
     """A non-blank, non-sluggable option (the email) passes validation."""
     assert DraftRequest.from_options(**_opts(email="a@b.fr")).email == "a@b.fr"
+
+
+def test_registered_importer_supplies_url_specific_capabilities(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """New importers control metadata and license validation without central changes."""
+    importer_registry.classify_source(GUTENBERG)
+    monkeypatch.setattr(importer_registry, "_REGISTRY", importer_registry._REGISTRY.copy())  # pyright: ignore[reportPrivateUsage]
+    seen: list[str] = []
+
+    def capabilities(url: str) -> SourceCapabilities:
+        seen.append(url)
+        return SourceCapabilities(
+            author=url.endswith("/author"),
+            title=url.endswith("/title"),
+            license_rules=LicenseRules(
+                "cc-by-4.0" if url.endswith("/author") else "cc0-1.0",
+                "source default",
+                {"cc0-1.0": "source warning"},
+            ),
+        )
+
+    @register_importer(
+        "example", "example.org", lambda url: url.startswith("https://example.org/"), capabilities=capabilities
+    )
+    def import_example(url: str, _language: str, _fetch: importer_registry.Fetch) -> ImportResult:
+        return ImportResult([], url)
+
+    with caplog.at_level(logging.INFO):
+        req = DraftRequest.from_options(**_opts(author=None, source_url="http://example.org/author"))
+        assert req.license_.id == "cc-by-4.0"
+        req = DraftRequest.from_options(**_opts(title=None, source_url="https://example.org/title"))
+        assert req.license_.id == "cc0-1.0"
+        req = DraftRequest.from_options(**_opts(title=None, source_url="https://example.org/title", license_="CC0-1.0"))
+        assert req.license_.id == "cc0-1.0"
+        with pytest.raises(ReportedError):
+            DraftRequest.from_options(**_opts(author=None, title=None, source_url="https://example.org/author"))
+    assert seen == [
+        "https://example.org/author",
+        "https://example.org/title",
+        "https://example.org/title",
+        "https://example.org/author",
+    ]
+    assert "source default" in caplog.text
+    assert "source warning" in caplog.text
+    assert "--title" in caplog.text

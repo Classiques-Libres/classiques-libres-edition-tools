@@ -19,17 +19,19 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from clet.errors import CletError
 from clet.i18n import I18n
-from clet.lib.importers.importer_registry import SourceKind
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 _logger = logging.getLogger(__name__)
 t = I18n(__name__, None)
 _ = t.gettranslation
 
 DEFAULT_LICENSE_ID = "cc-by-sa-4.0"
-WIKISOURCE_LICENSE_ID = "cc-by-sa-4.0"
 
 
 @dataclass(frozen=True)
@@ -57,32 +59,48 @@ LICENSES: dict[str, License] = {
 }
 
 
-def select_license(value: str | None, source_kind: str | None) -> License:
+@dataclass(frozen=True)
+class LicenseRules:
+    """Source-specific default and warnings for explicitly selected licenses.
+
+    Attributes:
+        default: Supported lowercase license ID to use when none is specified.
+        default_message: Optional informational message when the default is used.
+        warnings: Optional messages keyed by lowercase license ID.
+    """
+
+    default: str
+    default_message: str | None = None
+    warnings: Mapping[str, str] | None = None
+
+
+def select_license(value: str | None, rules: LicenseRules | None = None) -> License:
     """Pick the license for a draft.
 
-    Without ``value``, the default is ``cc-by-sa-4.0``. For public domain, one
-    must explicitly specify ``cc0-1.0``. Explicit ``cc0-1.0`` with a Wikisource
-    source logs a warning.
+    Without ``value``, use the source's default or ``cc-by-sa-4.0``. Source
+    rules may also provide a message for the default and warnings for choices.
 
     Args:
         value: The ``--license`` value, matched case-insensitively, or None.
-        source_kind: The kind of the import source, or None.
+        rules: License rules supplied by the source importer, if any.
 
     Returns:
         The selected license.
 
     Raises:
-        CletError: If ``value`` is not a supported license id.
+        CletError: If the selected or default license is not supported.
     """
-    wikisource = source_kind == SourceKind.WIKISOURCE
     if value is None:
-        if wikisource:
-            _logger.info(_("info.wikisource-default").format(license=WIKISOURCE_LICENSE_ID))
-            return LICENSES[WIKISOURCE_LICENSE_ID]
-        return LICENSES[DEFAULT_LICENSE_ID]
+        default = rules.default if rules else DEFAULT_LICENSE_ID
+        chosen = LICENSES.get(default)
+        if chosen is None:
+            raise CletError(_("error.unknown-license").format(value=default, supported=", ".join(LICENSES)))
+        if rules and rules.default_message:
+            _logger.info(rules.default_message)
+        return chosen
     chosen = LICENSES.get(value.lower())
     if chosen is None:
         raise CletError(_("error.unknown-license").format(value=value, supported=", ".join(LICENSES)))
-    if wikisource and chosen.id == "cc0-1.0":
-        _logger.warning(_("warning.wikisource-cc0").format(license=WIKISOURCE_LICENSE_ID))
+    if rules and rules.warnings and chosen.id in rules.warnings:
+        _logger.warning(rules.warnings[chosen.id])
     return chosen

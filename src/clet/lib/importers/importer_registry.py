@@ -9,7 +9,6 @@ from __future__ import annotations
 import importlib
 import pkgutil
 from dataclasses import dataclass
-from enum import StrEnum
 from functools import cache
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
@@ -21,17 +20,11 @@ from clet.lib import http_client, importers
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from clet.lib.licenses import LicenseRules
     from clet.lib.xml_io import Element
 
 t = I18n(__name__, None)
 _ = t.gettranslation
-
-
-class SourceKind(StrEnum):
-    """Source kinds with special draft validation or licensing rules."""
-
-    GUTENBERG = "gutenberg"
-    WIKISOURCE = "wikisource"
 
 
 @dataclass(frozen=True)
@@ -56,10 +49,26 @@ type ImportFunction = Callable[[str, str, Fetch], ImportResult]
 
 
 @dataclass(frozen=True)
+class SourceCapabilities:
+    """Metadata and license rules an importer can provide for a source URL.
+
+    Attributes:
+        author: The importer may find an author during import.
+        title: The importer may find a title during import.
+        license_rules: Source-specific defaults and warnings, if any.
+    """
+
+    author: bool = False
+    title: bool = False
+    license_rules: LicenseRules | None = None
+
+
+@dataclass(frozen=True)
 class _Importer:
     kind: str
     hosts: str
     matches: Callable[[str], bool]
+    capabilities: Callable[[str], SourceCapabilities]
     import_text: ImportFunction
 
 
@@ -67,7 +76,7 @@ _REGISTRY: dict[str, _Importer] = {}
 
 
 def register_importer(
-    kind: str, hosts: str, matches: Callable[[str], bool]
+    kind: str, hosts: str, matches: Callable[[str], bool], *, capabilities: Callable[[str], SourceCapabilities]
 ) -> Callable[[ImportFunction], ImportFunction]:
     """Register an importer and its offline URL predicate.
 
@@ -75,6 +84,7 @@ def register_importer(
         kind: Unique source identifier.
         hosts: Description of supported hosts for error messages.
         matches: Predicate identifying URLs handled by the importer.
+        capabilities: Metadata and license rules for a normalized source URL.
 
     Returns:
         A decorator registering the import function.
@@ -86,7 +96,7 @@ def register_importer(
     def register(import_text: ImportFunction) -> ImportFunction:
         if kind in _REGISTRY:
             raise ValueError(f"Duplicate importer: {kind}")
-        _REGISTRY[kind] = _Importer(kind, hosts, matches, import_text)
+        _REGISTRY[kind] = _Importer(kind, hosts, matches, capabilities, import_text)
         return import_text
 
     return register
@@ -141,6 +151,13 @@ def classify_source(url: str) -> tuple[str, str]:
         if importer.matches(normalized):
             return importer.kind, normalized
     raise UnsupportedSourceError(_("error.unsupported-source").format(url=url, hosts=_supported_hosts()))
+
+
+def source_capabilities(source: tuple[str, str]) -> SourceCapabilities:
+    """Return the registered importer's capabilities for a classified source."""
+    kind, url = source
+    _load_importers()
+    return _REGISTRY[kind].capabilities(url)
 
 
 def import_source(url: str, language_tag: str, fetch: Fetch = http_client.fetch) -> ImportResult:

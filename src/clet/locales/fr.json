@@ -38,8 +38,7 @@
         "error.invalid-options": "options invalides\u00a0: {count} problème(s) trouvé(s)."
     },
     "clet.lib.licenses": {
-        "info.wikisource-default": "Source Wikisource : licence {license} par défaut.",
-        "warning.wikisource-cc0": "Les textes Wikisource sont généralement sous licence {license} ; cc0-1.0 peut être incompatible.",
+
         "error.unknown-license": "licence inconnue {value!r} ; licences prises en charge : {supported}."
     },
     "clet.lib.importers.importer_registry": {
@@ -59,6 +58,8 @@
         "error.not-utf8": "le texte téléchargé depuis {url} n'est pas de l'UTF-8 valide."
     },
     "clet.lib.importers.wikisource_importer": {
+        "info.default-license": "Source Wikisource : licence {license} par défaut.",
+        "warning.cc0": "Les textes Wikisource sont généralement sous licence {license} ; cc0-1.0 peut être incompatible.",
         "error.api": "l'API de {host} a renvoyé une erreur : {reason}",
         "error.not-json": "la réponse de {url} n'est pas du JSON valide.",
         "error.no-text": "la réponse de {url} ne contient pas le texte de la page.",

@@ -13,7 +13,8 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from clet.errors import ImporterError
 from clet.i18n import I18n
 from clet.lib import html_cleaner
-from clet.lib.importers.importer_registry import ImportResult, SourceKind, register_importer
+from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer
+from clet.lib.licenses import LicenseRules
 
 if TYPE_CHECKING:
     from clet.lib.importers.importer_registry import Fetch
@@ -49,7 +50,18 @@ def _matches(url: str) -> bool:
     return bool(title or parse_qs(parts.query).get("title", [""])[0])
 
 
-@register_importer(SourceKind.WIKISOURCE, "*.wikisource.org", _matches)
+def _capabilities(_url: str) -> SourceCapabilities:
+    license_id = "cc-by-sa-4.0"
+    return SourceCapabilities(
+        license_rules=LicenseRules(
+            default=license_id,
+            default_message=_("info.default-license").format(license=license_id),
+            warnings={"cc0-1.0": _("warning.cc0").format(license=license_id)},
+        )
+    )
+
+
+@register_importer("wikisource", "*.wikisource.org", _matches, capabilities=_capabilities)
 def import_wikisource(url: str, language_tag: str, fetch: Fetch) -> ImportResult:
     """Download a Wikisource page through its host's API and convert it to XHTML.
 

@@ -15,7 +15,7 @@ from clet.errors import UnsupportedSourceError
 from clet.lib import importers
 from clet.lib.importers import importer_registry
 from clet.lib.importers.importer_registry import (
-    SourceKind,
+    SourceCapabilities,
     classify_source,
     import_source,
     normalize_url,
@@ -34,21 +34,21 @@ def _no_fetch(url: str) -> bytes:
 @pytest.mark.parametrize(
     ("url", "kind", "expected"),
     [
-        ("https://www.gutenberg.org/ebooks/1234", SourceKind.GUTENBERG, "https://www.gutenberg.org/ebooks/1234"),
+        ("https://www.gutenberg.org/ebooks/1234", "gutenberg", "https://www.gutenberg.org/ebooks/1234"),
         (
             "http://gutenberg.org/files/42/42-h/42-h.htm",
-            SourceKind.GUTENBERG,
+            "gutenberg",
             "https://gutenberg.org/files/42/42-h/42-h.htm",
         ),
-        ("https://fr.wikisource.org/wiki/Candide", SourceKind.WIKISOURCE, "https://fr.wikisource.org/wiki/Candide"),
+        ("https://fr.wikisource.org/wiki/Candide", "wikisource", "https://fr.wikisource.org/wiki/Candide"),
         (
             "http://wikisource.org/w/index.php?title=Foo",
-            SourceKind.WIKISOURCE,
+            "wikisource",
             "https://wikisource.org/w/index.php?title=Foo",
         ),
     ],
 )
-def test_classify_accepts(url: str, kind: SourceKind, expected: str) -> None:
+def test_classify_accepts(url: str, kind: str, expected: str) -> None:
     """Supported URLs are classified and upgraded to https."""
     assert classify_source(url) == (kind, expected)
 
@@ -83,8 +83,9 @@ def test_discovers_and_dispatches_new_importer(tmp_path: Path, monkeypatch: pyte
     monkeypatch.setattr(importer_registry, "_REGISTRY", importer_registry._REGISTRY.copy())  # pyright: ignore[reportPrivateUsage]
     monkeypatch.setattr(importers, "__path__", [*importers.__path__, str(tmp_path)])
     (tmp_path / "example_importer.py").write_text(
-        "from clet.lib.importers.importer_registry import ImportResult, register_importer\n"
-        "@register_importer('example', 'example.org', lambda url: url == 'https://example.org/book')\n"
+        "from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer\n"
+        "@register_importer('example', 'example.org', lambda url: url == 'https://example.org/book',\n"
+        "                   capabilities=lambda url: SourceCapabilities(title=True))\n"
         "def import_example(url, language, fetch):\n"
         "    return ImportResult([], url, title=fetch(language).decode())\n",
         encoding="utf-8",
@@ -105,6 +106,6 @@ def test_duplicate_importer_kind_rejected() -> None:
     """Duplicate identifiers cannot silently override an existing importer."""
     classify_source("https://www.gutenberg.org/ebooks/1")
     with pytest.raises(ValueError, match="Duplicate importer"):
-        register_importer(SourceKind.GUTENBERG, "example.org", lambda _url: True)(
-            lambda url, _language, _fetch: importer_registry.ImportResult([], url)
-        )
+        register_importer(
+            "gutenberg", "example.org", lambda _url: True, capabilities=lambda _url: SourceCapabilities()
+        )(lambda url, _language, _fetch: importer_registry.ImportResult([], url))
