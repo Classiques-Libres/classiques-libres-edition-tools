@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 
 from clet.errors import CletError, ReportedError
 from clet.i18n import I18n
-from clet.lib import http_client, templates
-from clet.lib.importers.importer_registry import Fetch, import_source
+from clet.lib import templates
+from clet.lib.importers.importer_registry import QualifiedSource, import_source
 from clet.lib.slug import author_slug, slugify
 from clet.lib.strings import load_strings
 from clet.lib.xml_io import XHTML_NS, write_xml
@@ -33,7 +33,7 @@ _TEMPLATES = resources.files("clet") / "data" / "templates"
 _MIMETYPE = b"application/epub+zip"
 
 
-def build_draft(request: DraftRequest, fetch: Fetch = http_client.fetch) -> Path:
+def build_draft(request: DraftRequest) -> Path:
     """Create a draft project directory atomically.
 
     The source (if any) is imported first, so import failures touch nothing.
@@ -43,7 +43,6 @@ def build_draft(request: DraftRequest, fetch: Fetch = http_client.fetch) -> Path
 
     Args:
         request: The validated request.
-        fetch: Callable downloading a URL, injectable for tests.
 
     Returns:
         The path of the new project directory.
@@ -52,12 +51,13 @@ def build_draft(request: DraftRequest, fetch: Fetch = http_client.fetch) -> Path
         ReportedError: If author or title is still missing after the import (already logged).
         CletError: If the project exists without ``force`` or any file operation fails.
     """
-    source_url = request.source[1] if request.source else None
-    authors, title = request.authors, request.title
+    source = request.source
+    authors = request.authors
+    title = request.title
     body: list[Element] = []
-    if source_url:
-        result = import_source(source_url, request.language, fetch)
-        source_url, body = result.source_url, result.body
+    if source:
+        result = import_source(source, request.language)
+        source, body = result.source, result.body
         if not authors and result.author:
             authors = (result.author,)
         title = title or result.title
@@ -79,7 +79,7 @@ def build_draft(request: DraftRequest, fetch: Fetch = http_client.fetch) -> Path
         raise CletError(_("error.output-dir").format(path=e.filename or output_dir, reason=e.strerror or e)) from e
     try:
         try:
-            _write_tree(tmp, request, authors, title, source_url, body)
+            _write_tree(tmp, request, authors, title, source, body)
         except OSError as e:
             raise CletError(_("error.write-failed").format(path=e.filename or tmp, reason=e.strerror or e)) from e
         _move_into_place(tmp, project_dir, exists=exists)
@@ -112,7 +112,7 @@ def _write_tree(
     request: DraftRequest,
     authors: tuple[str, ...],
     title: str,
-    source_url: str | None,
+    source: QualifiedSource | None,
     body: list[Element],
 ) -> None:
     """Write the whole project skeleton under ``root``."""
@@ -139,7 +139,7 @@ def _write_tree(
             authors=authors,
             title=title,
             license_=request.license_,
-            source_url=source_url,
+            source=source,
             strings=strings,
             language_tag=lang,
             translator=request.translator,
@@ -157,7 +157,7 @@ def _write_tree(
             email=request.email,
             translator=request.translator,
             illustrator=request.illustrator,
-            source_url=source_url,
+            source=source,
             strings=strings,
             language_tag=lang,
         ),
@@ -165,11 +165,8 @@ def _write_tree(
     write_xml(text / "imprint.xhtml", templates.fill_template("imprint.xhtml", {}, strings, lang))
     write_xml(
         text / "uncopyright.xhtml",
-        templates.fill_uncopyright(
-            license_=request.license_, source_url=source_url, strings=strings, language_tag=lang
-        ),
+        templates.fill_uncopyright(license_=request.license_, source=source, strings=strings, language_tag=lang),
     )
-    # Req 6.1 open point: the stub (with its title heading, needed by build-toc) is kept without source.
     body_root = templates.fill_template("body.xhtml", {"TITLE": title}, strings, lang)
     if body:
         section = body_root.find(f".//{{{XHTML_NS}}}section")

@@ -7,17 +7,19 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from clet.errors import ImporterError
 from clet.i18n import I18n
-from clet.lib import html_cleaner
-from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer
+from clet.lib.importers import html_cleaner, http_client
+from clet.lib.importers.importer_registry import (
+    ImportResult,
+    QualifiedSource,
+    SourceCapabilities,
+    register_importer,
+)
 from clet.lib.licenses import LicenseRules
-
-if TYPE_CHECKING:
-    from clet.lib.importers.importer_registry import Fetch
 
 t = I18n(__name__, None)
 _ = t.gettranslation
@@ -62,15 +64,14 @@ def _capabilities(_url: str) -> SourceCapabilities:
 
 
 @register_importer("wikisource", "*.wikisource.org", _matches, capabilities=_capabilities)
-def import_wikisource(url: str, language_tag: str, fetch: Fetch) -> ImportResult:
+def import_wikisource(source: QualifiedSource, language_tag: str) -> ImportResult:
     """Download a Wikisource page through its host's API and convert it to XHTML.
 
     Title and author are not inferred.
 
     Args:
-        url: Normalized https Wikisource page URL, kept in the result.
+        source: Classified and normalized Wikisource page URL.
         language_tag: Book language, selecting the typography rules.
-        fetch: Callable downloading a URL, injectable for tests.
 
     Returns:
         The cleaned body.
@@ -79,9 +80,9 @@ def import_wikisource(url: str, language_tag: str, fetch: Fetch) -> ImportResult
         ImporterError: If the download fails, the response is not JSON, the API reports
             an error, the page text is missing, or nothing is left after cleaning.
     """
-    host = urlsplit(url).netloc
-    api_url = _API.format(host=host, title=quote(_page_title(url), safe=""))
-    data = fetch(api_url)
+    host = urlsplit(source.url).netloc
+    api_url = _API.format(host=host, title=quote(_page_title(source.url), safe=""))
+    data = http_client.fetch(api_url)
     try:
         loaded: Any = json.loads(data.decode("utf-8"))
     except ValueError as e:  # includes UnicodeDecodeError and JSONDecodeError
@@ -100,4 +101,4 @@ def import_wikisource(url: str, language_tag: str, fetch: Fetch) -> ImportResult
     body = html_cleaner.to_xhtml(root, language_tag)
     if not any(str(el.xpath("string()")).strip() or len(el) for el in body):
         raise ImporterError(_("error.no-content"))
-    return ImportResult(body, url)
+    return ImportResult(body, source)

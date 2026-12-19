@@ -7,15 +7,13 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
 
 import pytest
 
 from clet.errors import ImporterError
+from clet.lib.importers import http_client
+from clet.lib.importers.importer_registry import QualifiedSource
 from clet.lib.importers.wikisource_importer import import_wikisource
-
-if TYPE_CHECKING:
-    from clet.lib.importers.importer_registry import Fetch
 
 _API = (
     "https://fr.wikisource.org/w/api.php?action=parse&page={}&prop=text&redirects=1"
@@ -23,7 +21,7 @@ _API = (
 )
 
 
-def _fetch_json(payload: object, calls: list[str] | None = None) -> Fetch:
+def _fetch_json(payload: object, calls: list[str] | None = None):
     """Return a fake fetch answering with ``payload`` as JSON."""
 
     def fetch(url: str) -> bytes:
@@ -41,35 +39,39 @@ def _fetch_json(payload: object, calls: list[str] | None = None) -> Fetch:
         ("https://fr.wikisource.org/w/index.php?title=A b&x=1", "A%20b"),
     ],
 )
-def test_success_single_request_and_cleaning(url: str, title: str) -> None:
+def test_success_single_request_and_cleaning(monkeypatch: pytest.MonkeyPatch, url: str, title: str) -> None:
     """One API request; noise removed; title and author not inferred."""
     html = '<div><p>Bonjour</p><span class="mw-editsection">edit</span><div class="navbox">n</div></div>'
     calls: list[str] = []
-    result = import_wikisource(url, "fr", _fetch_json({"parse": {"text": html}}, calls))
+    monkeypatch.setattr(http_client, "fetch", _fetch_json({"parse": {"text": html}}, calls))
+    result = import_wikisource(QualifiedSource("wikisource", url), "fr")
     assert calls == [_API.format(title)]
     assert [el.tag.rpartition("}")[2] for el in result.body] == ["div"]
     assert str(result.body[0].xpath("string()")) == "Bonjour"
-    assert (result.source_url, result.author, result.title) == (url, None, None)
+    assert (result.source.url, result.author, result.title) == (url, None, None)
 
 
 @pytest.mark.parametrize(
     "payload",
     [{"error": {"code": "missingtitle", "info": "no page"}}, {"parse": {}}, {"parse": {"text": 3}}, []],
 )
-def test_api_errors(payload: object) -> None:
+def test_api_errors(monkeypatch: pytest.MonkeyPatch, payload: object) -> None:
     """API errors and missing text raise ImporterError."""
     with pytest.raises(ImporterError):
-        import_wikisource("https://fr.wikisource.org/wiki/X", "fr", _fetch_json(payload))
+        monkeypatch.setattr(http_client, "fetch", _fetch_json(payload))
+        import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")
 
 
-def test_non_json() -> None:
+def test_non_json(monkeypatch: pytest.MonkeyPatch) -> None:
     """A non-JSON answer raises ImporterError."""
     with pytest.raises(ImporterError):
-        import_wikisource("https://fr.wikisource.org/wiki/X", "fr", lambda _url: b"<html>")
+        monkeypatch.setattr(http_client, "fetch", lambda _url: b"<html>")  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
+        import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")
 
 
-def test_empty_after_cleaning() -> None:
+def test_empty_after_cleaning(monkeypatch: pytest.MonkeyPatch) -> None:
     """Only noise left means no content."""
     html = '<div class="navbox">x</div><span class="mw-editsection">e</span>'
     with pytest.raises(ImporterError, match="no content"):
-        import_wikisource("https://fr.wikisource.org/wiki/X", "fr", _fetch_json({"parse": {"text": html}}))
+        monkeypatch.setattr(http_client, "fetch", _fetch_json({"parse": {"text": html}}))
+        import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")

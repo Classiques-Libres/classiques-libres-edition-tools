@@ -45,10 +45,10 @@
         "error.unsupported-scheme": "URL source non prise en charge {url!r} : seules les URL http et https sont autorisées ; hôtes pris en charge : {hosts}.",
         "error.unsupported-source": "URL source non prise en charge {url!r} ; hôtes pris en charge : {hosts}."
     },
-    "clet.lib.html_cleaner": {
+    "clet.lib.importers.html_cleaner": {
         "error.not-utf8": "le contenu téléchargé n'est pas de l'UTF-8 valide."
     },
-    "clet.lib.http_client": {
+    "clet.lib.importers.http_client": {
         "error.not-https": "refus de télécharger {url} : seules les URL https sont autorisées.",
         "error.http-status": "impossible de télécharger {url} : HTTP {status} ({reason}).",
         "error.request-failed": "impossible de télécharger {url} : {reason}."

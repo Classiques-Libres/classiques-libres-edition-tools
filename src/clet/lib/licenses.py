@@ -41,20 +41,18 @@ class License:
     Attributes:
         id: Lowercase license identifier, e.g. ``cc0-1.0``.
         url: Canonical license URL.
-        attribution: True if the source must be credited on the uncopyright page.
     """
 
     id: str
     url: str
-    attribution: bool
 
 
 LICENSES: dict[str, License] = {
     lic.id: lic
     for lic in (
-        License("cc0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/", False),
-        License("cc-by-4.0", "https://creativecommons.org/licenses/by/4.0/", True),
-        License("cc-by-sa-4.0", "https://creativecommons.org/licenses/by-sa/4.0/", True),
+        License("cc0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+        License("cc-by-4.0", "https://creativecommons.org/licenses/by/4.0/"),
+        License("cc-by-sa-4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
     )
 }
 

@@ -8,7 +8,7 @@ import ast
 import json
 import sys
 from argparse import ArgumentParser
-from functools import partial
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -17,8 +17,7 @@ from lxml import etree
 from clet import cli
 from clet.commands import create_draft as cd
 from clet.commands.clet_command import CMD_REGISTRY
-from clet.lib.draft_builder import build_draft
-from clet.lib.importers.importer_registry import Fetch
+from clet.lib.importers import http_client
 
 
 def run_main(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:
@@ -161,10 +160,15 @@ def _wikisource_fetch(url: str) -> bytes:
     ids=["gutenberg", "wikisource"],
 )
 def test_import_end_to_end_fake_fetch(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, source: str, fetch: Fetch, extra: list[str], name: str
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    source: str,
+    fetch: Callable[[str], bytes],
+    extra: list[str],
+    name: str,
 ) -> None:
     """Imports run through the command with an injected fetch, never the network."""
-    monkeypatch.setattr(cd, "build_draft", partial(build_draft, fetch=fetch))
+    monkeypatch.setattr(http_client, "fetch", fetch)
     run_main(monkeypatch, *extra, "--language", "fr", "--source-url", source, "--output-dir", str(tmp_path))
     project = _project(tmp_path)
     assert project.name == name

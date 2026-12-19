@@ -16,7 +16,7 @@ from clet.errors import ReportedError
 from clet.lib.draft_request import DraftRequest
 from clet.lib.importers import importer_registry
 from clet.lib.importers.gutenberg_importer import _flip_author  # pyright: ignore[reportPrivateUsage]
-from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer
+from clet.lib.importers.importer_registry import ImportResult, QualifiedSource, SourceCapabilities, register_importer
 from clet.lib.licenses import LicenseRules
 
 GUTENBERG = "http://www.gutenberg.org/ebooks/42"
@@ -50,8 +50,8 @@ def test_gutenberg_makes_author_and_title_optional() -> None:
     """Gutenberg sources may omit author and title; the URL is upgraded to https."""
     req = DraftRequest.from_options(**_opts(author=None, title=None, source_url=GUTENBERG))
     assert req.source is not None
-    assert req.source[0] == "gutenberg"
-    assert req.source[1].startswith("https://")
+    assert req.source.kind == "gutenberg"
+    assert req.source.url.startswith("https://")
 
 
 def test_every_problem_is_logged(caplog: pytest.LogCaptureFixture) -> None:
@@ -129,8 +129,8 @@ def test_registered_importer_supplies_url_specific_capabilities(
     @register_importer(
         "example", "example.org", lambda url: url.startswith("https://example.org/"), capabilities=capabilities
     )
-    def import_example(url: str, _language: str, _fetch: importer_registry.Fetch) -> ImportResult:
-        return ImportResult([], url)
+    def import_example(source: QualifiedSource, _language: str) -> ImportResult:
+        return ImportResult([], source)
 
     with caplog.at_level(logging.INFO):
         req = DraftRequest.from_options(**_opts(author=None, source_url="http://example.org/author"))

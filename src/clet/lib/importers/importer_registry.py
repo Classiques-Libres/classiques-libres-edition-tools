@@ -15,7 +15,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from clet.errors import UnsupportedSourceError
 from clet.i18n import I18n
-from clet.lib import http_client, importers
+from clet.lib import importers
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -28,24 +28,31 @@ _ = t.gettranslation
 
 
 @dataclass(frozen=True)
+class QualifiedSource:
+    """A source URL that has been classified as a supported importer."""
+
+    kind: str
+    url: str
+
+
+@dataclass(frozen=True)
 class ImportResult:
     """Text imported from a source.
 
     Attributes:
         body: XHTML-namespaced block elements, typography already applied.
-        source_url: Normalized https URL, written to dc:source.
+        source: Qualified source, written to dc:source.
         author: Author found in the source, if any.
         title: Title found in the source, if any.
     """
 
     body: list[Element]
-    source_url: str
+    source: QualifiedSource
     author: str | None = None
     title: str | None = None
 
 
-type Fetch = Callable[[str], bytes]
-type ImportFunction = Callable[[str, str, Fetch], ImportResult]
+type ImportFunction = Callable[[QualifiedSource, str], ImportResult]
 
 
 @dataclass(frozen=True)
@@ -115,7 +122,7 @@ def _supported_hosts() -> str:
     return ", ".join(importer.hosts for importer in _REGISTRY.values())
 
 
-def normalize_url(url: str) -> str:
+def _normalize_url(url: str) -> str:
     """Upgrade an ``http`` URL to ``https``; change nothing else.
 
     Args:
@@ -133,7 +140,7 @@ def normalize_url(url: str) -> str:
     return urlunsplit(parts._replace(scheme="https"))
 
 
-def classify_source(url: str) -> tuple[str, str]:
+def classify_source(url: str) -> QualifiedSource:
     """Classify a source URL without any network access.
 
     Args:
@@ -145,28 +152,26 @@ def classify_source(url: str) -> tuple[str, str]:
     Raises:
         UnsupportedSourceError: If the scheme, host or path is not supported.
     """
-    normalized = normalize_url(url)
+    normalized = _normalize_url(url)
     _load_importers()
     for importer in _REGISTRY.values():
         if importer.matches(normalized):
-            return importer.kind, normalized
+            return QualifiedSource(importer.kind, normalized)
     raise UnsupportedSourceError(_("error.unsupported-source").format(url=url, hosts=_supported_hosts()))
 
 
-def source_capabilities(source: tuple[str, str]) -> SourceCapabilities:
+def source_capabilities(source: QualifiedSource) -> SourceCapabilities:
     """Return the registered importer's capabilities for a classified source."""
-    kind, url = source
     _load_importers()
-    return _REGISTRY[kind].capabilities(url)
+    return _REGISTRY[source.kind].capabilities(source.url)
 
 
-def import_source(url: str, language_tag: str, fetch: Fetch = http_client.fetch) -> ImportResult:
+def import_source(source: QualifiedSource, language_tag: str) -> ImportResult:
     """Import the text of a supported source.
 
     Args:
-        url: The ``--source-url`` value.
+        source: The classified and normalized source.
         language_tag: Language tag of the book, used for typography.
-        fetch: Callable downloading a URL, injectable for tests.
 
     Returns:
         The imported text and metadata.
@@ -175,5 +180,4 @@ def import_source(url: str, language_tag: str, fetch: Fetch = http_client.fetch)
         UnsupportedSourceError: If the URL is not a supported source.
         ImporterError: If the download or the content fails.
     """
-    kind, normalized = classify_source(url)
-    return _REGISTRY[kind].import_text(normalized, language_tag, fetch)
+    return _REGISTRY[source.kind].import_text(source, language_tag)

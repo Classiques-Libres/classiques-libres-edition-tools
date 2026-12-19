@@ -44,10 +44,10 @@
         "error.unsupported-scheme": "unsupported source URL {url!r}: only http and https URLs are allowed; supported hosts: {hosts}.",
         "error.unsupported-source": "unsupported source URL {url!r}; supported hosts: {hosts}."
     },
-    "clet.lib.html_cleaner": {
+    "clet.lib.importers.html_cleaner": {
         "error.not-utf8": "the downloaded content is not valid UTF-8."
     },
-    "clet.lib.http_client": {
+    "clet.lib.importers.http_client": {
         "error.not-https": "refusing to download {url}: only https URLs are allowed.",
         "error.http-status": "could not download {url}: HTTP {status} ({reason}).",
         "error.request-failed": "could not download {url}: {reason}."

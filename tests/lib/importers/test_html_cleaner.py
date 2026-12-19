@@ -2,7 +2,7 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Tests for clet.lib.html_cleaner (properties 13, 18, 19 of the create-draft design)."""
+"""Tests for clet.lib.importers.html_cleaner (properties 13, 18, 19 of the create-draft design)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 from lxml import etree
 
 from clet.errors import ImporterError
-from clet.lib.html_cleaner import clean_wikisource, parse_html, plain_text_to_paragraphs, to_xhtml
+from clet.lib.importers.html_cleaner import clean_wikisource, parse_html, plain_text_to_paragraphs, to_xhtml
 from clet.lib.xml_io import XHTML_NS, parse_xml
 
 SETTINGS = settings(max_examples=100, deadline=None)

@@ -23,6 +23,7 @@ from clet.lib.xml_io import XHTML_NS, Element, parse_xml
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from clet.lib.importers.importer_registry import QualifiedSource
     from clet.lib.licenses import License
 
 t = I18n(__name__, None)
@@ -169,7 +170,7 @@ def opf_values(
     authors: Sequence[str],
     title: str,
     license_: License,
-    source_url: str | None,
+    source: QualifiedSource | None,
     translator: str | None = None,
     illustrator: str | None = None,
     now: datetime | None = None,
@@ -180,7 +181,7 @@ def opf_values(
         authors: Author names; the first one fills ``{{AUTHOR}}``.
         title: Book title.
         license_: The selected license; its URL fills ``dc:rights`` and ``cc:license``.
-        source_url: Normalized source URL, or None.
+        source: Qualified source, or None.
         translator: Translator name, or None.
         illustrator: Illustrator name, or None.
         now: Timestamp for created/modified (default: current UTC time).
@@ -197,7 +198,7 @@ def opf_values(
         "ILLUSTRATOR": illustrator,
         "LICENSE": license_.url,
         "LICENSE_URL": license_.url,
-        "SOURCE_URL": source_url,
+        "SOURCE_URL": source.url if source else None,
         "CREATED": stamp,
         "MODIFIED": stamp,
     }
@@ -234,7 +235,7 @@ def fill_content_opf(
     authors: Sequence[str],
     title: str,
     license_: License,
-    source_url: str | None,
+    source: QualifiedSource | None,
     strings: Mapping[str, str],
     language_tag: str,
     translator: str | None = None,
@@ -246,7 +247,7 @@ def fill_content_opf(
         authors=authors,
         title=title,
         license_=license_,
-        source_url=source_url,
+        source=source,
         translator=translator,
         illustrator=illustrator,
         now=now,
@@ -269,21 +270,21 @@ def uncopyright_strings(strings: Mapping[str, str], license_: License) -> dict[s
     return mapped
 
 
-def uncopyright_values(license_: License, source_url: str | None) -> dict[str, str | None]:
-    """Build the values of ``uncopyright.xhtml``; the source is credited only for attribution licenses."""
+def uncopyright_values(license_: License, source: QualifiedSource | None) -> dict[str, str | None]:
+    """Build the values of ``uncopyright.xhtml``."""
     return {
         "LICENSE_URL": license_.url,
-        "SOURCE_URL": source_url if license_.attribution else None,
+        "SOURCE_URL": source.url if source else None,
     }
 
 
 def fill_uncopyright(
-    *, license_: License, source_url: str | None, strings: Mapping[str, str], language_tag: str
+    *, license_: License, source: QualifiedSource | None, strings: Mapping[str, str], language_tag: str
 ) -> Element:
     """Fill ``uncopyright.xhtml`` for the selected license."""
     return fill_template(
         "uncopyright.xhtml",
-        uncopyright_values(license_, source_url),
+        uncopyright_values(license_, source),
         uncopyright_strings(strings, license_),
         language_tag,
     )
@@ -296,7 +297,7 @@ def colophon_values(
     email: str | None,
     translator: str | None,
     illustrator: str | None,
-    source_url: str | None,
+    source: QualifiedSource | None,
 ) -> dict[str, str | None]:
     """Build the values of ``colophon.xhtml``; absent options drop their block."""
     return {
@@ -305,7 +306,7 @@ def colophon_values(
         "EMAIL": email,
         "TRANSLATOR": translator,
         "ILLUSTRATOR": illustrator,
-        "SOURCE_URL": source_url,
+        "SOURCE_URL": source.url if source else None,
     }
 
 
@@ -316,7 +317,7 @@ def fill_colophon(
     email: str | None,
     translator: str | None,
     illustrator: str | None,
-    source_url: str | None,
+    source: QualifiedSource | None,
     strings: Mapping[str, str],
     language_tag: str,
 ) -> Element:
@@ -327,6 +328,6 @@ def fill_colophon(
         email=email,
         translator=translator,
         illustrator=illustrator,
-        source_url=source_url,
+        source=source,
     )
     return fill_template("colophon.xhtml", values, strings, language_tag)

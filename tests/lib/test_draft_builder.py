@@ -21,6 +21,7 @@ from clet.errors import CletError, ImporterError
 from clet.lib import draft_builder
 from clet.lib.draft_builder import build_draft
 from clet.lib.draft_request import DraftRequest
+from clet.lib.importers import http_client
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -178,7 +179,7 @@ def test_write_failure_is_clet_error(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert list(tmp_path.iterdir()) == []
 
 
-def test_import_failure_leaves_nothing(tmp_path: Path) -> None:
+def test_import_failure_leaves_nothing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """A failing import touches nothing, even with force over an existing project."""
     project = build_draft(_request(tmp_path))
     (project / "old.txt").write_text("x", encoding="utf-8")
@@ -187,8 +188,9 @@ def test_import_failure_leaves_nothing(tmp_path: Path) -> None:
         raise ImporterError(url, 500)
 
     req = _request(tmp_path, force=True, source_url="https://www.gutenberg.org/ebooks/7")
+    monkeypatch.setattr(http_client, "fetch", fetch)
     with pytest.raises(ImporterError):
-        build_draft(req, fetch)
+        build_draft(req)
     assert [p.name for p in tmp_path.iterdir()] == [project.name]
     assert (project / "old.txt").exists()
 
@@ -234,12 +236,13 @@ def test_read_only_output_dir(tmp_path: Path) -> None:
         out.chmod(0o700)
 
 
-def test_no_source_never_fetches(tmp_path: Path) -> None:
-    """Without a source URL the fetch callable is never called."""
-    build_draft(_request(tmp_path), _no_fetch)
+def test_no_source_never_fetches(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Without a source URL the HTTP client is never called."""
+    monkeypatch.setattr(http_client, "fetch", _no_fetch)
+    build_draft(_request(tmp_path))
 
 
-def test_gutenberg_import_sets_source_and_metadata(tmp_path: Path) -> None:
+def test_gutenberg_import_sets_source_and_metadata(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Gutenberg: author/title come from the source; dc:source is the normalized URL; body is imported."""
     start, end = "*** START OF THE PROJECT GUTENBERG EBOOK X ***", "*** END OF THE PROJECT GUTENBERG EBOOK X ***"
     page = (
@@ -247,7 +250,8 @@ def test_gutenberg_import_sets_source_and_metadata(tmp_path: Path) -> None:
         "</body></html>"
     ).encode()
     req = _request(tmp_path, author=[], title=None, source_url="http://www.gutenberg.org/ebooks/42")
-    project = build_draft(req, lambda _u: page)
+    monkeypatch.setattr(http_client, "fetch", lambda _u: page)  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
+    project = build_draft(req)
     assert project.name == "voltaire_candide"
     opf = etree.parse(project / "src/epub/content.opf")
     source_elem = opf.find(f".//{_DC}source")
@@ -256,11 +260,12 @@ def test_gutenberg_import_sets_source_and_metadata(tmp_path: Path) -> None:
     assert "Bonjour" in (project / "src/epub/text/body.xhtml").read_text(encoding="utf-8")
 
 
-def test_wikisource_import_sets_source(tmp_path: Path) -> None:
+def test_wikisource_import_sets_source(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Wikisource: dc:source is the normalized URL and the text lands in body.xhtml."""
     payload = json.dumps({"parse": {"text": "<p>Salut</p>"}}).encode()
     req = _request(tmp_path, source_url="http://fr.wikisource.org/wiki/Candide")
-    project = build_draft(req, lambda _u: payload)
+    monkeypatch.setattr(http_client, "fetch", lambda _u: payload)  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
+    project = build_draft(req)
     opf = etree.parse(project / "src/epub/content.opf")
     source_elem = opf.find(f".//{_DC}source")
     assert source_elem is not None

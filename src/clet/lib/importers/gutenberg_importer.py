@@ -12,11 +12,15 @@ from urllib.parse import urlsplit
 
 from clet.errors import ImporterError
 from clet.i18n import I18n
-from clet.lib import html_cleaner
-from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer
+from clet.lib.importers import html_cleaner, http_client
+from clet.lib.importers.importer_registry import (
+    ImportResult,
+    QualifiedSource,
+    SourceCapabilities,
+    register_importer,
+)
 
 if TYPE_CHECKING:
-    from clet.lib.importers.importer_registry import Fetch
     from clet.lib.xml_io import Element
 
 t = I18n(__name__, None)
@@ -54,12 +58,12 @@ def parse_gutenberg_id(url: str) -> int | None:
     lambda url: parse_gutenberg_id(url) is not None,
     capabilities=lambda _url: SourceCapabilities(author=True, title=True),
 )
-def _import_url(url: str, language_tag: str, fetch: Fetch) -> ImportResult:
+def _import_url(source: QualifiedSource, language_tag: str) -> ImportResult:
     """Import a previously classified Gutenberg URL."""
-    number = parse_gutenberg_id(url)
+    number = parse_gutenberg_id(source.url)
     if number is None:
-        raise ValueError(f"Invalid Gutenberg URL: {url}")
-    return import_gutenberg(number, url, language_tag, fetch)
+        raise ValueError(f"Invalid Gutenberg URL: {source.url}")
+    return import_gutenberg_with_number(number, source, language_tag)
 
 
 def strip_banners(text: str) -> str:
@@ -115,16 +119,15 @@ def _strip_html_banners(body: Element) -> None:
         body.text = None
 
 
-def import_gutenberg(number: int, source_url: str, language_tag: str, fetch: Fetch) -> ImportResult:
+def import_gutenberg_with_number(number: int, source: QualifiedSource, language_tag: str) -> ImportResult:
     """Download an ebook from the Project Gutenberg cache and convert it to XHTML.
 
     The HTML edition is tried first; on an HTTP 404 the plain-text edition is used.
 
     Args:
         number: Gutenberg ebook number.
-        source_url: Normalized source URL, kept in the result.
+        source: Classified and normalized source URL.
         language_tag: Book language, selecting the typography rules.
-        fetch: Callable downloading a URL, injectable for tests.
 
     Returns:
         The cleaned body with the author and title found in the header, if any.
@@ -134,13 +137,13 @@ def import_gutenberg(number: int, source_url: str, language_tag: str, fetch: Fet
     """
     base = _CACHE_URL.format(n=number)
     try:
-        root = html_cleaner.parse_html(fetch(f"{base}-images.html"))
+        root = html_cleaner.parse_html(http_client.fetch(f"{base}-images.html"))
     except ImporterError as e:
         if e.status != 404:
             raise
         txt_url = f"{base}.txt"
         try:
-            data = fetch(txt_url)
+            data = http_client.fetch(txt_url)
         except ImporterError as e2:
             raise ImporterError(_("error.not-available").format(url=txt_url, reason=e2), e2.status) from e2
         try:
@@ -149,11 +152,11 @@ def import_gutenberg(number: int, source_url: str, language_tag: str, fetch: Fet
             raise ImporterError(_("error.not-utf8").format(url=txt_url)) from e3
         author, title = _parse_header(text)
         body = html_cleaner.plain_text_to_paragraphs(strip_banners(text), language_tag)
-        return ImportResult(body, source_url, author, title)
+        return ImportResult(body, source, author, title)
 
     html_body = root.find("body")
     if html_body is None:
         html_body = root
     author, title = _parse_header(_text(html_body))
     _strip_html_banners(html_body)
-    return ImportResult(html_cleaner.to_xhtml(root, language_tag), source_url, author, title)
+    return ImportResult(html_cleaner.to_xhtml(root, language_tag), source, author, title)

@@ -2,7 +2,7 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Tests for clet.lib.http_client (urlopen is patched, no network)."""
+"""Tests for clet.lib.importers.http_client (urlopen is patched, no network)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from clet.errors import ImporterError
-from clet.lib import http_client
+from clet.lib.importers import http_client
 from clet.version import get_version_string
 
 URL = "https://example.org/book"

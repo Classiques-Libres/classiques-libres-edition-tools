@@ -15,6 +15,7 @@ from hypothesis import strategies as st
 from lxml import etree
 
 from clet.errors import CletError
+from clet.lib.importers.importer_registry import QualifiedSource
 from clet.lib.licenses import LICENSES, License
 from clet.lib.strings import load_strings
 from clet.lib.templates import (
@@ -59,12 +60,13 @@ def build_all(
 ) -> dict[str, Element]:
     """Fill every filled template; returns name to tree."""
     strings = load_strings(language)
+    source_object = QualifiedSource("test", source) if source else None
     return {
         "content.opf": fill_content_opf(
             authors=[author],
             title=title,
             license_=license_,
-            source_url=source,
+            source=source_object,
             strings=strings,
             language_tag=language,
             translator=translator,
@@ -76,7 +78,7 @@ def build_all(
             email=email,
             translator=translator,
             illustrator=illustrator,
-            source_url=source,
+            source=source_object,
             strings=strings,
             language_tag=language,
         ),
@@ -87,7 +89,7 @@ def build_all(
             language,
         ),
         "uncopyright.xhtml": fill_uncopyright(
-            license_=license_, source_url=source, strings=strings, language_tag=language
+            license_=license_, source=source_object, strings=strings, language_tag=language
         ),
     }
 
@@ -241,7 +243,7 @@ def test_language_written_everywhere(language: str) -> None:
 @SETTINGS
 @given(license_id=license_ids, source=st.sampled_from([SOURCE, None]))
 def test_license_reflected(license_id: str, source: str | None) -> None:
-    """dc:rights and the uncopyright page carry the license URL; the source appears iff attribution."""
+    """dc:rights and the uncopyright page carry the license URL; the source appears iff present."""
     lic = LICENSES[license_id]
     docs = build_all(license_=lic, source=source)
     opf = docs["content.opf"]
@@ -252,8 +254,8 @@ def test_license_reflected(license_id: str, source: str | None) -> None:
     license_elem = _by_id(page, "license-url")
     assert license_elem is not None
     assert license_elem.get("href") == lic.url
-    assert (_by_id(page, "source-credit") is not None) == (lic.attribution and source is not None)
-    assert (source is not None and lic.attribution) == (source is not None and source in _text(page))
+    assert (_by_id(page, "source-credit") is not None) == (source is not None)
+    assert (source is not None) == (source is not None and source in _text(page))
     strings = load_strings("fr")
     link = _by_id(page, "license-url")
     assert link is not None

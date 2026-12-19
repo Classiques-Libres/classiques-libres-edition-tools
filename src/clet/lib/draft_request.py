@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from clet.errors import CletError, ReportedError
 from clet.i18n import I18n
-from clet.lib.importers.importer_registry import classify_source, source_capabilities
+from clet.lib.importers.importer_registry import QualifiedSource, classify_source, source_capabilities
 from clet.lib.language import is_valid_language_tag
 from clet.lib.licenses import License, select_license
 from clet.lib.slug import slugify
@@ -49,7 +49,7 @@ class DraftRequest:
     translator: str | None
     illustrator: str | None
     email: str | None
-    source: tuple[str, str] | None
+    source: QualifiedSource | None
     license_: License
     output_dir: Path
     force: bool
@@ -95,7 +95,7 @@ class DraftRequest:
         """
         problems: list[str] = []
 
-        source: tuple[str, str] | None = None
+        source: QualifiedSource | None = None
         if source_url is not None:
             try:
                 source = classify_source(source_url)

@@ -16,19 +16,14 @@ from clet.lib import importers
 from clet.lib.importers import importer_registry
 from clet.lib.importers.importer_registry import (
     SourceCapabilities,
+    _normalize_url,  # pyright: ignore[reportPrivateUsage]
     classify_source,
     import_source,
-    normalize_url,
     register_importer,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-def _no_fetch(url: str) -> bytes:
-    """Fail the test if called."""
-    raise AssertionError(url)
 
 
 @pytest.mark.parametrize(
@@ -50,7 +45,8 @@ def _no_fetch(url: str) -> bytes:
 )
 def test_classify_accepts(url: str, kind: str, expected: str) -> None:
     """Supported URLs are classified and upgraded to https."""
-    assert classify_source(url) == (kind, expected)
+    assert classify_source(url).kind == kind
+    assert classify_source(url).url == expected
 
 
 @pytest.mark.parametrize(
@@ -69,12 +65,12 @@ def test_classify_accepts(url: str, kind: str, expected: str) -> None:
 def test_classify_rejects_offline(url: str) -> None:
     """Unsupported URLs raise without any network use."""
     with pytest.raises(UnsupportedSourceError):
-        import_source(url, "fr", _no_fetch)
+        import_source(classify_source(url), "fr")
 
 
 def test_normalize_url_only_changes_scheme() -> None:
     """Only http becomes https."""
-    assert normalize_url("http://a.org/x?y=1#z") == "https://a.org/x?y=1#z"
+    assert _normalize_url("http://a.org/x?y=1#z") == "https://a.org/x?y=1#z"
 
 
 def test_discovers_and_dispatches_new_importer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -86,15 +82,16 @@ def test_discovers_and_dispatches_new_importer(tmp_path: Path, monkeypatch: pyte
         "from clet.lib.importers.importer_registry import ImportResult, SourceCapabilities, register_importer\n"
         "@register_importer('example', 'example.org', lambda url: url == 'https://example.org/book',\n"
         "                   capabilities=lambda url: SourceCapabilities(title=True))\n"
-        "def import_example(url, language, fetch):\n"
-        "    return ImportResult([], url, title=fetch(language).decode())\n",
+        "def import_example(source, language):\n"
+        "    return ImportResult([], source, title=language)\n",
         encoding="utf-8",
     )
     importer_registry._load_importers.cache_clear()  # pyright: ignore[reportPrivateUsage]
     try:
-        assert classify_source("http://example.org/book") == ("example", "https://example.org/book")
-        result = import_source("http://example.org/book", "fr", lambda language: language.encode())
-        assert (result.source_url, result.title) == ("https://example.org/book", "fr")
+        source = classify_source("http://example.org/book")
+        assert (source.kind, source.url) == ("example", "https://example.org/book")
+        result = import_source(source, "fr")
+        assert (result.source.url, result.title) == ("https://example.org/book", "fr")
         with pytest.raises(UnsupportedSourceError, match=r"example\.org"):
             classify_source("https://unknown.org/book")
     finally:
@@ -108,4 +105,4 @@ def test_duplicate_importer_kind_rejected() -> None:
     with pytest.raises(ValueError, match="Duplicate importer"):
         register_importer(
             "gutenberg", "example.org", lambda _url: True, capabilities=lambda _url: SourceCapabilities()
-        )(lambda url, _language, _fetch: importer_registry.ImportResult([], url))
+        )(lambda source, _language: importer_registry.ImportResult([], source))
