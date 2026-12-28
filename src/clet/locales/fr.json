@@ -75,6 +75,22 @@
         "error.output-dir": "impossible de créer le brouillon dans {path} : {reason}.",
         "error.write-failed": "impossible d'écrire {path} : {reason}."
     },
+    "clet.lib.chapter_splitter": {
+        "error.file-missing": "impossible de lire {path} : le fichier n'existe pas.",
+        "error.not-a-file": "impossible de lire {path} : ce n'est pas un fichier ordinaire.",
+        "error.unreadable": "impossible de lire {path} : {reason}.",
+        "error.not-utf8": "impossible de lire {path} : le fichier n'est pas en UTF-8 valide.",
+        "error.empty-chapter": "le chapitre qui se termine au marqueur de découpage de la ligne {line} est vide.",
+        "error.empty-text": "il n'y a aucun texte à découper : le fichier est vide ou ne contient que des espaces.",
+        "error.number-out-of-range": "le numéro de chapitre {number} est hors de la plage 1 à 3999."
+    },
+    "clet.lib.chapter_writer": {
+        "error.is-source": "refus d'écraser le fichier source {path}.",
+        "error.exists": "le fichier {path} existe déjà ; utilisez --force pour le remplacer.",
+        "error.output-dir": "impossible d'écrire les chapitres dans {path} : {reason}.",
+        "error.write-failed": "impossible d'écrire {path} : {reason}.",
+        "error.not-restored": "ces fichiers d'origine n'ont pas pu être restaurés : {paths}. Les originaux sont conservés dans {backup}."
+    },
     "clet.commands.split_file": {
         "description.short": "Découpe un fichier HTML/XHTML en plusieurs fichiers (chapitres).",
         "description.long": "Découpe un fichier HTML/XHTML en plusieurs fichiers (chapitres).",
@@ -82,10 +98,17 @@
         "filename-format.help": "format du nom des fichiers produits, %%n est remplacé par le numéro du chapitre (par défaut\u00a0: chapter-%%n.xhtml).",
         "start-at.help": "numéro du premier chapitre, un entier positif (par défaut\u00a0: 1).",
         "template-file.help": "modèle XHTML de chaque chapitre, avec les marqueurs {{LANGUAGE}}, {{ID}}, {{NUMBER}}, {{NUMERAL}} et {{TEXT}} (par défaut\u00a0: le chapter.xhtml fourni).",
+        "language.help": "balise de langue BCP 47 des chapitres (par défaut\u00a0: détectée dans le fichier source).",
         "output-dir.help": "répertoire dans lequel écrire les fichiers des chapitres (par défaut\u00a0: répertoire courant).",
         "force.help": "remplace les fichiers de chapitre qui existent déjà.",
         "info.split-file-completed": "découpe du fichier terminée.",
         "error.invalid-start-at": "valeur de --start-at invalide\u00a0: «\u00a0{value}\u00a0» (un entier positif est attendu).",
-        "error.format-missing-n": "valeur de --filename-format invalide\u00a0: «\u00a0{value}\u00a0» (elle doit contenir %n)."
+        "error.format-missing-n": "valeur de --filename-format invalide\u00a0: «\u00a0{value}\u00a0» (elle doit contenir %n).",
+        "error.format-separator": "valeur de --filename-format invalide\u00a0: «\u00a0{value}\u00a0» (elle ne doit pas contenir de séparateur de chemin).",
+        "error.language-invalid": "valeur de --language invalide\u00a0: {value!r} (une balise de langue comme fr ou en-GB est attendue).",
+        "error.language-required": "impossible de déterminer la langue du fichier source\u00a0: utilisez --language.",
+        "error.no-content": "il n'y a aucun contenu à découper dans {path}.",
+        "warning.no-marker": "aucun marqueur <!--clet:file-split--> trouvé dans {path}\u00a0: un seul chapitre est écrit.",
+        "info.written": "{path} écrit."
     }
 }

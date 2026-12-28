@@ -147,3 +147,30 @@ def test_default_language_from_locale(
     monkeypatch.setattr("locale.getlocale", lambda: loc)
     result = I18n("clet.cli", None).gettranslation("description")
     assert result == load_translation_table_for(expected)["clet.cli"]["description"]
+
+
+SPLIT_FILE_MODULES = ["commands/split_file.py", "lib/chapter_splitter.py", "lib/chapter_writer.py"]
+
+
+def test_split_file_keys_exist_in_both_locales() -> None:
+    """Every ``_()`` key of the split-file modules is in en.json and fr.json."""
+    namespaces = {"clet." + m.removesuffix(".py").replace("/", ".") for m in SPLIT_FILE_MODULES}
+    keys = {(ns, k) for ns, k in used_keys() if ns in namespaces}
+    assert {ns for ns, _k in keys} == namespaces
+    for lang in ("en", "fr"):
+        table = load_translation_table_for(lang)
+        assert not {(ns, k) for ns, k in keys if k not in table.get(ns, {})}, lang
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+@pytest.mark.parametrize("key", ["force.help", "language.help"])
+def test_split_file_help_not_empty(lang: str, key: str) -> None:
+    """The split-file ``force`` and ``language`` help texts are non-empty."""
+    assert load_translation_table_for(lang)["clet.commands.split_file"][key].strip()
+
+
+@pytest.mark.parametrize("module", SPLIT_FILE_MODULES)
+def test_split_file_sources_do_not_print(module: str) -> None:
+    """The split-file modules log instead of calling ``print``."""
+    tree = ast.parse(Path(str(SRC / module)).read_text(encoding="utf-8"))
+    assert not [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "print"]

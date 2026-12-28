@@ -74,6 +74,22 @@
         "error.output-dir": "cannot create the draft in {path}: {reason}.",
         "error.write-failed": "cannot write {path}: {reason}."
     },
+    "clet.lib.chapter_splitter": {
+        "error.file-missing": "cannot read {path}: the file does not exist.",
+        "error.not-a-file": "cannot read {path}: it is not a regular file.",
+        "error.unreadable": "cannot read {path}: {reason}.",
+        "error.not-utf8": "cannot read {path}: it is not valid UTF-8.",
+        "error.empty-chapter": "the chapter ending at the split marker on line {line} is empty.",
+        "error.empty-text": "there is no text to split: the file is empty or contains only whitespace.",
+        "error.number-out-of-range": "chapter number {number} is outside the range 1 to 3999."
+    },
+    "clet.lib.chapter_writer": {
+        "error.is-source": "refusing to overwrite the source file {path}.",
+        "error.exists": "the file {path} already exists; use --force to replace it.",
+        "error.output-dir": "cannot write the chapters in {path}: {reason}.",
+        "error.write-failed": "cannot write {path}: {reason}.",
+        "error.not-restored": "these original files could not be restored: {paths}. The originals are kept in {backup}."
+    },
     "clet.commands.split_file": {
         "description.short": "Split an HTML/XHTML file in several files (chapters).",
         "description.long": "Split an HTML/XHTML file in several files (chapters).",
@@ -81,11 +97,18 @@
         "filename-format.help": "output file name format, %%n is replaced by the chapter number (default: chapter-%%n.xhtml).",
         "start-at.help": "number of the first chapter, a positive integer (default: 1).",
         "template-file.help": "XHTML template for each chapter, with {{LANGUAGE}}, {{ID}}, {{NUMBER}}, {{NUMERAL}} and {{TEXT}} placeholders (default: the packaged chapter.xhtml).",
+        "language.help": "BCP 47 language tag of the chapters (default: detected from the source file).",
         "output-dir.help": "directory in which the chapter files are written (default: current directory).",
         "force.help": "overwrite chapter files that already exist.",
         "info.split-file-completed": "file split completed.",
         "error.invalid-start-at": "invalid --start-at value: {value!r} (expected a positive integer).",
-        "error.format-missing-n": "invalid --filename-format value: {value!r} (it must contain %n)."
+        "error.format-missing-n": "invalid --filename-format value: {value!r} (it must contain %n).",
+        "error.format-separator": "invalid --filename-format value: {value!r} (it must not contain a path separator).",
+        "error.language-invalid": "invalid --language value: {value!r} (expected a language tag such as fr or en-GB).",
+        "error.language-required": "cannot determine the language of the source file: use --language.",
+        "error.no-content": "there is no content to split in {path}.",
+        "warning.no-marker": "no <!--clet:file-split--> marker found in {path}: writing a single chapter.",
+        "info.written": "wrote {path}."
     }
 }
 

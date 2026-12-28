@@ -28,3 +28,7 @@ class ImporterError(CletError):
 
 class UnsupportedSourceError(CletError):
     """Bad scheme or host in --source-url."""
+
+
+class SplitFileError(CletError):
+    """Unreadable input, unsplittable content or write failure in split-file."""
