@@ -61,12 +61,15 @@ def build_draft(request: DraftRequest) -> Path:
         if not authors and result.author:
             authors = (result.author,)
         title = title or result.title
-    missing = [o for o, v in (("--author", authors), ("--title", title)) if not v]
+    missing: bool = False
+    if not authors:
+        logger.error(_("error.missing-after-import").format(option="--author"))
+        missing = True
+    if not title:
+        logger.error(_("error.missing-after-import").format(option="--title"))
+        missing = True
     if missing or title is None:
-        for option in missing:
-            logger.error(_("error.missing-after-import").format(option=option))
         raise ReportedError(_("error.missing-after-import-summary"))
-
     output_dir = request.output_dir
     project_dir = output_dir / f"{author_slug(authors)}_{slugify(title)}"
     exists = project_dir.exists() or project_dir.is_symlink()
@@ -122,7 +125,7 @@ def _write_tree(
     for d in (epub / "css", epub / "images", epub / "text", root / "src" / "META-INF"):
         d.mkdir(parents=True)
 
-    (root / "mimetype").write_bytes(_MIMETYPE)
+    (root / "src" / "mimetype").write_bytes(_MIMETYPE)
     for name, dest in (("core.css", epub / "css"), ("logo.svg", epub / "images")):
         (dest / name).write_bytes((_TEMPLATES / name).read_bytes())
     write_xml(

@@ -128,7 +128,7 @@ def test_offline_end_to_end(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, lan
              "--output-dir", str(tmp_path))  # fmt: skip
     project = _project(tmp_path)
     assert project.name == "jean-dupont_tom-jerry"
-    assert (project / "mimetype").is_file()
+    assert (project / "src" / "mimetype").is_file()
     for f in (project / "src").rglob("*"):
         if f.suffix in {".xhtml", ".opf", ".xml"}:
             etree.parse(f)  # raises if malformed

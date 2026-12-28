@@ -42,7 +42,6 @@ def _html_page(*paragraphs: str) -> bytes:
     return f"<html><body>{''.join(paragraphs)}</body></html>".encode()
 
 
-# Feature: create-draft-command, Property 15: Gutenberg URL round trip
 @given(
     n=_NUMBERS, scheme=st.sampled_from(["http", "https"]), host=st.sampled_from(["gutenberg.org", "www.gutenberg.org"])
 )
@@ -62,7 +61,6 @@ def test_gutenberg_url_rejects_out_of_range(n: int) -> None:
             classify_source(url)
 
 
-# Feature: create-draft-command, Property 16: Banner stripping
 @settings(max_examples=150)
 @given(
     before=st.lists(_WORD, max_size=4),
@@ -75,7 +73,6 @@ def test_strip_banners_text(before: list[str], middle: list[str], after: list[st
     assert strip_banners(text) == "\n".join(middle)
 
 
-# Feature: create-draft-command, Property 16: Banner stripping
 @settings(max_examples=150, deadline=None)
 @given(
     before=st.lists(_WORD, max_size=3),
@@ -95,7 +92,6 @@ def test_strip_banners_html(before: list[str], middle: list[str], after: list[st
     assert [_text(el).strip() for el in result.body] == middle
 
 
-# Feature: create-draft-command, Property 17: Source in dc:source
 @given(n=_NUMBERS, scheme=st.sampled_from(["http", "https"]))
 def test_result_source_url_is_normalized(n: int, scheme: str) -> None:
     """ImportResult.source.url (written to dc:source) is the normalized https URL."""
@@ -116,7 +112,6 @@ def test_result_source_url_is_normalized(n: int, scheme: str) -> None:
         mp.undo()
 
 
-# Feature: create-draft-command, Property 20: Bad sources rejected offline
 @given(
     scheme=st.sampled_from(["ftp", "file", "mailto", "javascript", ""]),
     host=st.sampled_from(["www.gutenberg.org", "fr.wikisource.org", "example.com"]),
@@ -129,7 +124,6 @@ def test_bad_scheme_rejected_without_fetch(scheme: str, host: str, path: str) ->
         import_source(classify_source(url), "fr")
 
 
-# Feature: create-draft-command, Property 20: Bad sources rejected offline
 @given(
     host=st.sampled_from(["example.com", "evilgutenberg.org", "gutenberg.org.evil.com", "wikisource.org.evil.com"]),
     path=st.sampled_from(["/ebooks/1", "/files/1/x.txt", "/wiki/X", "/"]),
@@ -142,7 +136,6 @@ def test_bad_host_or_number_rejected_without_fetch(host: str, path: str, n: int)
             import_source(classify_source(url), "fr")
 
 
-# Feature: create-draft-command, Property 21: http upgraded to https
 @given(rest=st.from_regex(r"[a-z]{1,10}\.org(/[a-z0-9]{0,8}){0,3}(\?[a-z]=[0-9])?", fullmatch=True))
 def test_http_upgraded_to_https(rest: str) -> None:
     """The http scheme becomes https, https is unchanged, and nothing else changes."""

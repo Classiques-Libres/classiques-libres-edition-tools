@@ -28,7 +28,6 @@ _any_text = st.text(max_size=300)
 _RULED = st.sampled_from(["fr", "en", "fr-CA", "en-GB"])
 
 
-# Feature: create-draft-command, Property 24: Typography idempotence
 @settings(max_examples=300)
 @given(lang=_RULED, text=st.one_of(_text, _any_text))
 def test_idempotence(lang: str, text: str) -> None:
@@ -37,7 +36,6 @@ def test_idempotence(lang: str, text: str) -> None:
     assert apply_typography(lang, once) == once
 
 
-# Feature: create-draft-command, Property 25: No cross-application
 @settings(max_examples=300)
 @given(text=st.text(alphabet=_ALPHABET.replace("“", "").replace("”", "").replace(_NBSP, ""), max_size=300))
 def test_no_cross_application(text: str) -> None:
@@ -47,7 +45,6 @@ def test_no_cross_application(text: str) -> None:
     assert not any(_NBSP + mark in english for mark in ":;!?")
 
 
-# Feature: create-draft-command, Property 26: Unknown language leaves text unchanged
 @settings(max_examples=200)
 @given(lang=st.sampled_from(["de", "xx", "zh-Hant", "es-MX"]), text=st.one_of(_text, _any_text))
 def test_unknown_language_unchanged(lang: str, text: str) -> None:

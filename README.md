@@ -84,6 +84,12 @@ uvx bandit -c pyproject.toml -r .  # Run bandit security scan
 uvx pyscn@latest analyze .         # Run pyscn code quality analyser
 ```
 
+To build and run locally
+```bash
+uv build                               # Build distribution files
+uvx dist/clet-0.1.0-py3-none-any.whl   # Run the distribution
+```
+
 To update dependencies in `uv.lock` without rewriting version bounds in `pyproject.toml`.
 ```bash
 uv sync --upgrade                  # Upgrade all dependencies

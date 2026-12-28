@@ -165,45 +165,6 @@ def _utc_stamp(now: datetime | None) -> str:
     return (now or datetime.now(UTC)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def opf_values(
-    *,
-    authors: Sequence[str],
-    title: str,
-    license_: License,
-    source: QualifiedSource | None,
-    translator: str | None = None,
-    illustrator: str | None = None,
-    now: datetime | None = None,
-) -> dict[str, str | None]:
-    """Build the placeholder values of ``content.opf``.
-
-    Args:
-        authors: Author names; the first one fills ``{{AUTHOR}}``.
-        title: Book title.
-        license_: The selected license; its URL fills ``dc:rights`` and ``cc:license``.
-        source: Qualified source, or None.
-        translator: Translator name, or None.
-        illustrator: Illustrator name, or None.
-        now: Timestamp for created/modified (default: current UTC time).
-
-    Returns:
-        Values for ``fill_template``; everything not listed stays absent (None).
-    """
-    stamp = _utc_stamp(now)
-    return {
-        "IDENTIFIER": f"http://classiqueslibres.org/ebooks/{author_slug(authors)}/{slugify(title)}",
-        "TITLE": title,
-        "AUTHOR": authors[0],
-        "TRANSLATOR": translator,
-        "ILLUSTRATOR": illustrator,
-        "LICENSE": license_.url,
-        "LICENSE_URL": license_.url,
-        "SOURCE_URL": source.url if source else None,
-        "CREATED": stamp,
-        "MODIFIED": stamp,
-    }
-
-
 def add_authors(root: Element, authors: Sequence[str]) -> None:
     """Duplicate the ``author-1`` metadata group of an OPF for each extra author.
 
@@ -242,16 +203,32 @@ def fill_content_opf(
     illustrator: str | None = None,
     now: datetime | None = None,
 ) -> Element:
-    """Fill ``content.opf`` including one ``dc:creator`` per author."""
-    values = opf_values(
-        authors=authors,
-        title=title,
-        license_=license_,
-        source=source,
-        translator=translator,
-        illustrator=illustrator,
-        now=now,
-    )
+    """Fill ``content.opf`` including one ``dc:creator`` per author.
+
+    Args:
+        authors: Author names; the first one fills ``{{AUTHOR}}``.
+        title: Book title.
+        license_: The selected license; its URL fills ``dc:rights`` and ``cc:license``.
+        source: Qualified source, or None.
+        strings: Book-language strings for ``{{T:key}}``.
+        language_tag: Book language tag.
+        translator: Translator name, or None.
+        illustrator: Illustrator name, or None.
+        now: Timestamp for created/modified (default: current UTC time).
+    """
+    stamp = _utc_stamp(now)
+    values = {
+        "IDENTIFIER": f"http://classiqueslibres.org/ebooks/{author_slug(authors)}/{slugify(title)}",
+        "TITLE": title,
+        "AUTHOR": authors[0],
+        "TRANSLATOR": translator,
+        "ILLUSTRATOR": illustrator,
+        "LICENSE": license_.url,
+        "LICENSE_URL": license_.url,
+        "SOURCE_URL": source.url if source else None,
+        "CREATED": stamp,
+        "MODIFIED": stamp,
+    }
     root = fill_template("content.opf", values, strings, language_tag)
     add_authors(root, authors)
     return root

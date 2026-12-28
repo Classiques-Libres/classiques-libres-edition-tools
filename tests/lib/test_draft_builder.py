@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -63,10 +64,10 @@ def _files(root: Path) -> list[Path]:
 
 
 def _check_skeleton(project: Path) -> None:
-    assert sorted(p.name for p in (project / "src").iterdir()) == ["META-INF", "epub"]
+    assert sorted(p.name for p in (project / "src").iterdir()) == ["META-INF", "epub", "mimetype"]
     assert sorted(p.name for p in (project / "src/epub").iterdir() if p.is_dir()) == ["css", "images", "text"]
     assert [p.name for p in (project / "src/epub/css").iterdir()] == ["core.css"]
-    assert (project / "mimetype").read_bytes() == b"application/epub+zip"
+    assert (project / "src" / "mimetype").read_bytes() == b"application/epub+zip"
     container = etree.parse(project / "src/META-INF/container.xml")
     rootfiles = [e for e in container.iter() if isinstance(e.tag, str) and e.tag.endswith("rootfile")]
     assert len(rootfiles) == 1
@@ -125,7 +126,6 @@ def test_ampersand_title_parses(tmp_path: Path) -> None:
     assert title_elem.text == "Guerre & Paix"
 
 
-# Feature: create-draft-command, Property 9: Existing directory untouched without force
 def test_existing_needs_force(tmp_path: Path) -> None:
     """An existing project is kept without force and replaced with it (Requirement 1.7)."""
     project = build_draft(_request(tmp_path))
@@ -137,7 +137,6 @@ def test_existing_needs_force(tmp_path: Path) -> None:
     assert [p.name for p in tmp_path.iterdir()] == [project.name]
 
 
-# Feature: create-draft-command, Property 10: Force replaces
 def test_force_replaces(tmp_path: Path) -> None:
     """With force nothing of the old project remains (Requirement 1.8)."""
     project = build_draft(_request(tmp_path))
@@ -150,7 +149,6 @@ def test_force_replaces(tmp_path: Path) -> None:
     assert [p.name for p in tmp_path.iterdir()] == [project.name]
 
 
-# Feature: create-draft-command, Property 11: Failure leaves nothing
 def _boom(*_a: object, **_k: object) -> None:
     raise OSError(5, "injected")
 
@@ -222,6 +220,7 @@ def test_missing_output_dir(tmp_path: Path) -> None:
     assert not out.exists()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="windows ignores permissions")
 @pytest.mark.skipif(getattr(os, "geteuid", lambda: 1)() == 0, reason="root ignores permissions")
 def test_read_only_output_dir(tmp_path: Path) -> None:
     """A read-only output directory is an error and stays empty."""
