@@ -156,6 +156,57 @@ def split_into_chapters(text: str) -> list[str]:
     return segments
 
 
+def split_at_ids(text: str, ids: list[str]) -> list[str]:
+    """Cut ``text`` at the start tag carrying each id, in order.
+
+    Args:
+        text: The text to split.
+        ids: The ``id`` values of the first tag of every chapter, in document order.
+
+    Returns:
+        One chapter text per id, verbatim.
+
+    Raises:
+        SplitFileError: If an id is not found after the previous one.
+
+    Text before the first id (such as a document header) is dropped, with a warning.
+    """
+    starts: list[int] = []
+    pos = 0
+    for chapter_id in ids:
+        pattern = rf"<[A-Za-z][^<>]*?\sid\s*=\s*([\"']){re.escape(chapter_id)}\1[^<>]*>"
+        match = re.compile(pattern).search(text, pos)
+        if match is None:
+            raise SplitFileError(_("error.id-not-found").format(id=chapter_id))
+        starts.append(match.start())
+        pos = match.end()
+    if text[: starts[0]].strip():
+        logger.warning(_("warning.text-before-first-id").format(id=ids[0]))
+    return [text[a:b] for a, b in zip(starts, [*starts[1:], len(text)], strict=True)]
+
+
+def plan_named_chapters(segments: list[str], start_at: int, filenames: list[str]) -> list[Chapter]:
+    """Number the segments from ``start_at`` and pair each with its explicit filename.
+
+    Args:
+        segments: The chapter texts, in document order.
+        start_at: The number of the first chapter.
+        filenames: One filename per segment.
+
+    Returns:
+        One `Chapter` per segment, in document order.
+
+    Raises:
+        SplitFileError: If any chapter number is outside 1..3999.
+    """
+    chapters: list[Chapter] = []
+    for number, (filename, text) in enumerate(zip(filenames, segments, strict=True), start=start_at):
+        if not 1 <= number <= 3999:
+            raise SplitFileError(_("error.number-out-of-range").format(number=number))
+        chapters.append(Chapter(number, filename.removesuffix(".xhtml"), filename, text))
+    return chapters
+
+
 _ROMAN_TABLE = (
     (1000, "M"),
     (900, "CM"),

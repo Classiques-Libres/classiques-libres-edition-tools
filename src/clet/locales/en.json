@@ -82,7 +82,9 @@
         "error.not-utf8": "cannot read {path}: it is not valid UTF-8.",
         "error.empty-chapter": "the chapter ending at the split marker on line {line} is empty.",
         "error.empty-text": "there is no text to split: the file is empty or contains only whitespace.",
-        "error.number-out-of-range": "chapter number {number} is outside the range 1 to 3999."
+        "error.number-out-of-range": "chapter number {number} is outside the range 1 to 3999.",
+        "error.id-not-found": "no tag with id {id!r} found after the previous chapter start.",
+        "warning.text-before-first-id": "the text before the first chapter tag (id {id!r}) is not written to any file."
     },
     "clet.lib.chapter_writer": {
         "error.is-source": "refusing to overwrite the source file {path}.",
@@ -96,6 +98,11 @@
         "description.long": "Split an HTML/XHTML file in several files (chapters).",
         "filename.help": "HTML/XHTML file to split at each <!--clet:file-split--> marker.",
         "filename-format.help": "output file name format, %%n is replaced by the chapter number (default: chapter-%%n.xhtml).",
+        "ids.help": "split at the tags with these ids (the first tag of each chapter) instead of at markers; requires --filenames.",
+        "filenames.help": "output file names, one per --ids value, in the same order.",
+        "error.ids-filenames-together": "--ids and --filenames must be used together.",
+        "error.ids-filenames-length": "--ids has {ids} values but --filenames has {filenames}.",
+        "error.filenames-separator": "invalid --filenames value: {value!r} (it must not contain a path separator).",
         "start-at.help": "number of the first chapter, a positive integer (default: 1).",
         "template-file.help": "XHTML template for each chapter, with {{LANGUAGE}}, {{ID}}, {{NUMBER}}, {{NUMERAL}} and {{TEXT}} placeholders (default: the packaged chapter.xhtml).",
         "language.help": "BCP 47 language tag of the chapters (default: detected from the source file).",

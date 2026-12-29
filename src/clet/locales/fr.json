@@ -83,7 +83,9 @@
         "error.not-utf8": "impossible de lire {path} : le fichier n'est pas en UTF-8 valide.",
         "error.empty-chapter": "le chapitre qui se termine au marqueur de découpage de la ligne {line} est vide.",
         "error.empty-text": "il n'y a aucun texte à découper : le fichier est vide ou ne contient que des espaces.",
-        "error.number-out-of-range": "le numéro de chapitre {number} est hors de la plage 1 à 3999."
+        "error.number-out-of-range": "le numéro de chapitre {number} est hors de la plage 1 à 3999.",
+        "error.id-not-found": "aucune balise d'id {id!r} trouvée après le début du chapitre précédent.",
+        "warning.text-before-first-id": "le texte avant la première balise de chapitre (id {id!r}) n'est écrit dans aucun fichier."
     },
     "clet.lib.chapter_writer": {
         "error.is-source": "refus d'écraser le fichier source {path}.",
@@ -97,6 +99,11 @@
         "description.long": "Découpe un fichier HTML/XHTML en plusieurs fichiers (chapitres).",
         "filename.help": "fichier HTML/XHTML à découper à chaque marqueur <!--clet:file-split-->.",
         "filename-format.help": "format du nom des fichiers produits, %%n est remplacé par le numéro du chapitre (par défaut\u00a0: chapter-%%n.xhtml).",
+        "ids.help": "découpe aux balises ayant ces id (la première balise de chaque chapitre) au lieu des marqueurs\u00a0; nécessite --filenames.",
+        "filenames.help": "noms des fichiers produits, un par valeur de --ids, dans le même ordre.",
+        "error.ids-filenames-together": "--ids et --filenames doivent être utilisés ensemble.",
+        "error.ids-filenames-length": "--ids a {ids} valeurs mais --filenames en a {filenames}.",
+        "error.filenames-separator": "valeur de --filenames invalide\u00a0: {value!r} (elle ne doit pas contenir de séparateur de chemin).",
         "start-at.help": "numéro du premier chapitre, un entier positif (par défaut\u00a0: 1).",
         "template-file.help": "modèle XHTML de chaque chapitre, avec les marqueurs {{LANGUAGE}}, {{ID}}, {{NUMBER}}, {{NUMERAL}} et {{TEXT}} (par défaut\u00a0: le chapter.xhtml fourni).",
         "language.help": "balise de langue BCP 47 des chapitres (par défaut\u00a0: détectée dans le fichier source).",

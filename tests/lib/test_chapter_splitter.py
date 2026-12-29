@@ -18,8 +18,10 @@ from clet.lib.chapter_splitter import (
     SPLIT_MARKER,
     detect_language,
     plan_chapters,
+    plan_named_chapters,
     read_utf8,
     render_chapter,
+    split_at_ids,
     split_into_chapters,
     to_roman,
 )
@@ -292,3 +294,52 @@ def test_render_placeholders_land_correctly() -> None:
     template = "{{LANGUAGE}}|{{ID}}|{{NUMBER}}|{{NUMERAL}}|{{TEXT}}|{{FOO}}"
 
     assert render_chapter(template, chapter, "fr") == "fr|chapter-4|4|IV|<p>Hi {{ID}}</p>|{{FOO}}"
+
+
+def test_split_at_ids_cuts_at_tags_verbatim() -> None:
+    """Each chapter starts at its tag; the text is kept verbatim, quotes of either kind."""
+    text = "\n<section id=\"a\">\n<p>1</p>\n</section>\n<section class='x' id='b'>\r\n<p>2</p>\n</section>\n"
+    assert split_at_ids(text, ["a", "b"]) == [
+        '<section id="a">\n<p>1</p>\n</section>\n',
+        "<section class='x' id='b'>\r\n<p>2</p>\n</section>\n",
+    ]
+    assert "".join(split_at_ids(text, ["a", "b"])) == text.lstrip()
+
+
+def test_split_at_ids_ignores_prefix_ids() -> None:
+    """An id must match exactly, not as a prefix or as another attribute."""
+    text = '<p data-id="a">x</p><p id="ab">y</p><p id="a">z</p>'
+    assert split_at_ids(text, ["a"]) == ['<p id="a">z</p>']
+
+
+def test_split_at_ids_missing_id() -> None:
+    """An unknown id raises an error naming it."""
+    with pytest.raises(SplitFileError, match="nope"):
+        split_at_ids('<p id="a">x</p>', ["a", "nope"])
+
+
+def test_split_at_ids_out_of_order() -> None:
+    """An id that only occurs before the previous one is not found."""
+    with pytest.raises(SplitFileError, match="'a'"):
+        split_at_ids('<p id="a">x</p><p id="b">y</p>', ["b", "a"])
+
+
+def test_split_at_ids_text_before_first(caplog: pytest.LogCaptureFixture) -> None:
+    """Text before the first id is dropped with a warning."""
+    assert split_at_ids('intro<p id="a">x</p>', ["a"]) == ['<p id="a">x</p>']
+    assert "'a'" in caplog.text
+
+
+def test_plan_named_chapters() -> None:
+    """Filenames are used as given; the id drops ``.xhtml``; numbering starts at ``start_at``."""
+    chapters = plan_named_chapters(["x", "y"], 3, ["intro.xhtml", "ch"])
+    assert [(c.number, c.chapter_id, c.filename, c.text) for c in chapters] == [
+        (3, "intro", "intro.xhtml", "x"),
+        (4, "ch", "ch", "y"),
+    ]
+
+
+def test_plan_named_chapters_out_of_range() -> None:
+    """A run leaving 1..3999 raises."""
+    with pytest.raises(SplitFileError):
+        plan_named_chapters(["x"], 4000, ["a.xhtml"])

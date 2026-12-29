@@ -224,3 +224,38 @@ def test_no_marker_one_file_one_warning(
     assert (tmp_path / "chapter-1.xhtml").is_file()
     assert not (tmp_path / "chapter-2.xhtml").exists()
     assert len([r for r in caplog.records if r.levelno == logging.WARNING]) == 1
+
+
+IDS_HTML = (
+    '<html xml:lang="fr" lang="fr"><body>\n<section id="a"><p>un</p></section>\n'
+    '<section id="b"><p>deux</p></section>\n</body></html>\n'
+)
+
+
+def test_ids_and_filenames(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Splitting at ids writes the named files with the matching content."""
+    make_source(tmp_path, IDS_HTML)
+    run_ok(monkeypatch, tmp_path, "--ids", "a", "b", "--filenames", "intro.xhtml", "main.xhtml")
+    first = (tmp_path / "intro.xhtml").read_text(encoding="utf-8")
+    second = (tmp_path / "main.xhtml").read_text(encoding="utf-8")
+    assert "<p>un</p>" in first
+    assert "<p>deux</p>" in second
+    assert "<p>un</p>" not in second
+    assert not (tmp_path / "chapter-1.xhtml").exists()
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--ids", "a", "b"],
+        ["--filenames", "x.xhtml"],
+        ["--ids", "a", "b", "--filenames", "x.xhtml"],
+        ["--ids", "a", "--filenames", "dir/x.xhtml"],
+        ["--ids", "a", "nope", "--filenames", "x.xhtml", "y.xhtml"],
+    ],
+)
+def test_ids_invalid_writes_nothing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, extra: list[str]) -> None:
+    """Missing partner option, length mismatch, separator or unknown id exits 1 and writes nothing."""
+    make_source(tmp_path, IDS_HTML)
+    run_fail(monkeypatch, 1, str(tmp_path / "file.html"), "--output-dir", str(tmp_path), *extra)
+    assert_untouched(tmp_path)

@@ -11,7 +11,7 @@ from pathlib import Path
 import clet.commands.clet_command as registry
 from clet.commands import *  # noqa: F403
 from clet.i18n import I18n
-from clet.logs import configure_file_logging, configure_console_logging
+from clet.logs import configure_console_logging, configure_file_logging
 from clet.version import get_version_string
 
 # Configure logging

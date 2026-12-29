@@ -20,8 +20,10 @@ from clet.lib.chapter_splitter import (
     SPLIT_MARKER,
     detect_language,
     plan_chapters,
+    plan_named_chapters,
     read_utf8,
     render_chapter,
+    split_at_ids,
     split_into_chapters,
 )
 from clet.lib.chapter_writer import write_chapters
@@ -42,6 +44,8 @@ class SplitFile(CletCommand):
         """Builds the ArgumentParser for the Command."""
         parser.add_argument("-h", "--help", help=_("help.help", "clet.cli"), action="help")
         parser.add_argument("filename", type=Path, help=_("filename.help"))
+        parser.add_argument("--ids", nargs="+", metavar="ID", help=_("ids.help"))
+        parser.add_argument("--filenames", nargs="+", metavar="NAME", help=_("filenames.help"))
         parser.add_argument("-f", "--filename-format", default="chapter-%n.xhtml", help=_("filename-format.help"))
         parser.add_argument("-s", "--start-at", default="1", help=_("start-at.help"))
         parser.add_argument("-t", "--template-file", type=Path, help=_("template-file.help"))
@@ -69,10 +73,13 @@ class SplitFile(CletCommand):
             if not text.strip():
                 raise SplitFileError(_("error.no-content").format(path=source))
             language = self._resolve_language(args.language, text)
-            segments = split_into_chapters(text)
-            if SPLIT_MARKER not in text:
-                _logger.warning(_("warning.no-marker").format(path=source))
-            chapters = plan_chapters(segments, start_at, args.filename_format)
+            if args.ids:
+                chapters = plan_named_chapters(split_at_ids(text, args.ids), start_at, args.filenames)
+            else:
+                segments = split_into_chapters(text)
+                if SPLIT_MARKER not in text:
+                    _logger.warning(_("warning.no-marker").format(path=source))
+                chapters = plan_chapters(segments, start_at, args.filename_format)
             rendered = [(c.filename, render_chapter(template, c, language)) for c in chapters]
             written = write_chapters(args.output_dir, rendered, source=source, force=args.force)
             for path in written:
@@ -115,6 +122,16 @@ class SplitFile(CletCommand):
             raise CletError(_("error.format-missing-n").format(value=fmt))
         if "/" in fmt or "\\" in fmt:
             raise CletError(_("error.format-separator").format(value=fmt))
+        if (args.ids is None) != (args.filenames is None):
+            raise CletError(_("error.ids-filenames-together"))
+        if args.ids is not None:
+            if len(args.ids) != len(args.filenames):
+                raise CletError(
+                    _("error.ids-filenames-length").format(ids=len(args.ids), filenames=len(args.filenames))
+                )
+            for name in args.filenames:
+                if "/" in name or "\\" in name:
+                    raise CletError(_("error.filenames-separator").format(value=name))
         # TODO: validate output directory, check for existing files, etc.
         # TODO: validate file exists.
         return int(start_at)
