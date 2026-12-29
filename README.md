@@ -80,8 +80,8 @@ uv run coverage html      # Generate HTML Coverage report
 
 To run other scanners (Bandit, pyscn)
 ```bash
-uvx bandit -c pyproject.toml -r .  # Run bandit security scan
-uvx pyscn@latest analyze .         # Run pyscn code quality analyser
+uvx bandit -c pyproject.toml -r src  # Run bandit security scan
+uvx pyscn@latest analyze .           # Run pyscn code quality analyser
 ```
 
 To build and run locally

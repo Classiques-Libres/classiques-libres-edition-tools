@@ -9,13 +9,13 @@ import sys
 from pathlib import Path
 
 
-def configure_basic_logging() -> None:
+def configure_console_logging() -> None:
     """Configure Basic Logging to the Standard Output."""
     logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(levelname)s - %(message)s")
 
 
-def add_log_file(path: Path) -> None:
-    """Also append the logs of the root logger to a file.
+def configure_file_logging(path: Path) -> None:
+    """Configure a File Handler for the root logger.
 
     Args:
         path: File to append the timestamped logs to.

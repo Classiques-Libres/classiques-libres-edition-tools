@@ -11,11 +11,11 @@ from pathlib import Path
 import clet.commands.clet_command as registry
 from clet.commands import *  # noqa: F403
 from clet.i18n import I18n
-from clet.logging import add_log_file, configure_basic_logging
+from clet.logs import configure_file_logging, configure_console_logging
 from clet.version import get_version_string
 
 # Configure logging
-configure_basic_logging()
+configure_console_logging()
 _logger = logging.getLogger(__name__)
 # Configure i18n translations
 t = I18n(__name__, None)
@@ -62,7 +62,7 @@ def main() -> None:
         logging.getLogger().setLevel(logging.WARNING)
     if args.log_file is not None:
         try:
-            add_log_file(args.log_file)
+            configure_file_logging(args.log_file)
         except OSError as e:
             parser.error(f"--log-file: {e}")
     if (args.command is not None) and (args.command != ""):
