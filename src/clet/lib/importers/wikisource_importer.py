@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from clet.errors import ImporterError
@@ -20,6 +20,9 @@ from clet.lib.importers.importer_registry import (
     register_importer,
 )
 from clet.lib.licenses import LicenseRules
+
+if TYPE_CHECKING:
+    import lxml.html
 
 t = I18n(__name__, None)
 _ = t.gettranslation
@@ -43,6 +46,14 @@ def _get(obj: object, key: str) -> Any:
     return cast("dict[str, Any]", obj).get(key) if isinstance(obj, dict) else None
 
 
+def _find_title(root: lxml.html.HtmlElement) -> str | None:
+    """Return the text of the first element with ``epub:type="title"``, if any."""
+    for el in root.iter():
+        if "title" in (el.get("epub:type") or "").split():
+            return " ".join(el.text_content().split()) or None
+    return None
+
+
 def _matches(url: str) -> bool:
     parts = urlsplit(url)
     host = (parts.hostname or "").lower()
@@ -55,11 +66,12 @@ def _matches(url: str) -> bool:
 def _capabilities(_url: str) -> SourceCapabilities:
     license_id = "cc-by-sa-4.0"
     return SourceCapabilities(
+        title=True,
         license_rules=LicenseRules(
             default=license_id,
             default_message=_("info.default-license").format(license=license_id),
             warnings={"cc0-1.0": _("warning.cc0").format(license=license_id)},
-        )
+        ),
     )
 
 
@@ -67,7 +79,7 @@ def _capabilities(_url: str) -> SourceCapabilities:
 def import_wikisource(source: QualifiedSource, language_tag: str) -> ImportResult:
     """Download a Wikisource page through its host's API and convert it to XHTML.
 
-    Title and author are not inferred.
+    The title is read from the first element marked ``epub:type="title"``. The author is not inferred.
 
     Args:
         source: Classified and normalized Wikisource page URL.
@@ -97,8 +109,9 @@ def import_wikisource(source: QualifiedSource, language_tag: str) -> ImportResul
         raise ImporterError(_("error.no-text").format(url=api_url))
 
     root = html_cleaner.parse_html(text.encode("utf-8"))
+    title = _find_title(root)
     html_cleaner.clean_wikisource(root)
     body = html_cleaner.to_xhtml(root, language_tag)
     if not any(str(el.xpath("string()")).strip() or len(el) for el in body):
         raise ImporterError(_("error.no-content"))
-    return ImportResult(body, source)
+    return ImportResult(body, source, title=title)

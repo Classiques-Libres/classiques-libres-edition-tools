@@ -75,3 +75,11 @@ def test_empty_after_cleaning(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ImporterError, match="no content"):
         monkeypatch.setattr(http_client, "fetch", _fetch_json({"parse": {"text": html}}))
         import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")
+
+
+def test_title_from_epub_type(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first ``epub:type="title"`` element gives the title, with whitespace collapsed."""
+    html = '<div><h2 epub:type="title">Book\n  <i>Title</i></h2><p>Bonjour</p><h2 epub:type="title">Other</h2></div>'
+    monkeypatch.setattr(http_client, "fetch", _fetch_json({"parse": {"text": html}}))
+    result = import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")
+    assert result.title == "Book Title"
