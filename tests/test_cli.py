@@ -7,6 +7,7 @@
 import contextlib
 import logging
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -64,6 +65,24 @@ def test_cli_invalid_flag(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Captur
     assert "clet [-h] [-V] [-v | -q]" in err.strip()
     assert e.type is SystemExit
     assert e.value.code == 2
+
+
+def test_log_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Test that `--log-file` writes the logs of the run to the file."""
+    log_file = tmp_path / "clet.log"
+    with contextlib.suppress(SystemExit):  # No command: prints help and exits or returns
+        run_main(monkeypatch, "-v", "--log-file", str(log_file))
+    for handler in logging.getLogger().handlers:
+        handler.flush()
+    assert "No Command called" in log_file.read_text(encoding="utf-8")
+
+
+def test_log_file_bad_path(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    """Test that an unwritable `--log-file` is a usage error (exit 2)."""
+    with pytest.raises(SystemExit) as e:
+        run_main(monkeypatch, "--log-file", str(tmp_path / "missing-dir" / "clet.log"))
+    assert e.value.code == 2
+    assert "--log-file" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

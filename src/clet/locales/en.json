@@ -6,6 +6,7 @@
         "version.help": "display version information.",
         "verbose.help": "increase output verbosity.",
         "quiet.help": "decrease output verbosity.",
+        "log-file.help": "also write the logs to the given file.",
         "epilog": "For more details, refer to the project page: https://github.com/Classiques-Libres/classiques-libres-edition-tools",
         "version": "Classiques Libres Edition Tools CLI {version}"
     },

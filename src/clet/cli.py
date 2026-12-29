@@ -6,11 +6,12 @@
 
 import logging
 from argparse import ArgumentParser
+from pathlib import Path
 
 import clet.commands.clet_command as registry
 from clet.commands import *  # noqa: F403
 from clet.i18n import I18n
-from clet.logging import configure_basic_logging
+from clet.logging import add_log_file, configure_basic_logging
 from clet.version import get_version_string
 
 # Configure logging
@@ -35,6 +36,7 @@ def build_parser() -> ArgumentParser:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("-v", "--verbose", help=_("verbose.help"), action="store_true")
     group.add_argument("-q", "--quiet", help=_("quiet.help"), action="store_true")
+    parser.add_argument("--log-file", help=_("log-file.help"), type=Path, metavar="FILE")
     sub_parsers = parser.add_subparsers(help=_("commands"), dest="command")
     sorted_cmds = dict(sorted(registry.CMD_REGISTRY.items()))
     for name, cls in sorted_cmds.items():
@@ -58,6 +60,11 @@ def main() -> None:
         logging.getLogger().setLevel(logging.DEBUG)
     if args.quiet:
         logging.getLogger().setLevel(logging.WARNING)
+    if args.log_file is not None:
+        try:
+            add_log_file(args.log_file)
+        except OSError as e:
+            parser.error(f"--log-file: {e}")
     if (args.command is not None) and (args.command != ""):
         _logger.debug(f"Calling Command: {args.command}")
         registry.CMD_REGISTRY[args.command]().main(args)

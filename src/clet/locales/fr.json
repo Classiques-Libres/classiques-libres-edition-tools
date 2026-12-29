@@ -6,6 +6,7 @@
         "version.help": "affiche la version de l'outil.",
         "verbose.help": "augmente la verbosité de l'outil.",
         "quiet.help": "réduit la verbosité de l'outil.",
+        "log-file.help": "écrit aussi les journaux dans le fichier donné.",
         "epilog": "Pour plus de détails, réferez-vous aux pages project: https://github.com/Classiques-Libres/classiques-libres-edition-tools",
         "version": "CLI des Outils d'Edition Classiques Libres {version}"
     },
