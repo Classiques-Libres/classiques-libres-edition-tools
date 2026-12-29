@@ -118,5 +118,33 @@
         "error.no-content": "il n'y a aucun contenu à découper dans {path}.",
         "warning.no-marker": "aucun marqueur <!--clet:file-split--> trouvé dans {path}\u00a0: un seul chapitre est écrit.",
         "info.written": "{path} écrit."
+    },
+    "clet.commands.clean": {
+        "description.short": "Nettoie et normalise les fichiers XHTML, SVG, CSS et OPF.",
+        "description.long": "Nettoie et normalise les fichiers XHTML, SVG, CSS et OPF\u00a0: indentation, fins de ligne et normalisation des caractères uniformes. Les fichiers ne sont réécrits que si tous ont été nettoyés avec succès.",
+        "targets.help": "fichiers ou répertoires à nettoyer\u00a0; les répertoires sont parcourus récursivement.",
+        "error.target-missing": "impossible de nettoyer {path}\u00a0: il n'existe pas.",
+        "warning.unsupported": "{path} ignoré\u00a0: ce type de fichier n'est pas pris en charge.",
+        "warning.no-files": "aucun fichier à nettoyer n'a été trouvé.",
+        "debug.file": "nettoyage de {path}.",
+        "warning.rewritten": "ces fichiers ont déjà été réécrits\u00a0: {paths}.",
+        "warning.none-rewritten": "aucun fichier n'a été réécrit.",
+        "info.file-cleaned": "{path} nettoyé."
+    },
+    "clet.lib.cleaner": {
+        "error.read": "impossible de lire {path}\u00a0: {reason}.",
+        "error.invalid-utf8": "impossible de lire {path}\u00a0: le fichier n'est pas en UTF-8 valide (octet invalide au décalage {offset}).",
+        "error.parse": "impossible d'analyser {path}\u00a0: ligne {line}\u00a0: {reason}.",
+        "error.entity": "impossible de nettoyer {path}\u00a0: il contient l'entité non définie {entity}.",
+        "error.duplicate-attribute": "impossible de nettoyer {path}\u00a0: ligne {line}\u00a0: attribut {name} en double une fois mis en minuscules.",
+        "error.svg-style": "impossible de mettre en forme l'élément style de {path}\u00a0: ligne {line}\u00a0: {reason}.",
+        "error.write": "impossible d'écrire {path}\u00a0: {reason}."
+    },
+    "clet.lib.css_formatter": {
+        "error.css": "CSS invalide dans {path}\u00a0: ligne {line}\u00a0: {reason}.",
+        "reason.unterminated-comment": "commentaire non terminé",
+        "reason.unterminated-string": "chaîne non terminée",
+        "reason.unexpected-brace": "accolade fermante inattendue",
+        "reason.unclosed-brace": "accolade non fermée"
     }
 }

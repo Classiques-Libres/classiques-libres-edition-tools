@@ -32,3 +32,7 @@ class UnsupportedSourceError(CletError):
 
 class SplitFileError(CletError):
     """Unreadable input, unsplittable content or write failure in split-file."""
+
+
+class CleanError(CletError):
+    """Unreadable, malformed or unwritable file in clean; message is user-facing."""

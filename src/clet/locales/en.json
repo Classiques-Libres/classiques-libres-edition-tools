@@ -117,6 +117,34 @@
         "error.no-content": "there is no content to split in {path}.",
         "warning.no-marker": "no <!--clet:file-split--> marker found in {path}: writing a single chapter.",
         "info.written": "wrote {path}."
+    },
+    "clet.commands.clean": {
+        "description.short": "Clean and normalize XHTML, SVG, CSS and OPF files.",
+        "description.long": "Clean and normalize XHTML, SVG, CSS and OPF files: consistent indentation, line endings and character normalization. Files are rewritten only when every file was cleaned successfully.",
+        "targets.help": "files or directories to clean; directories are searched recursively.",
+        "error.target-missing": "cannot clean {path}: it does not exist.",
+        "warning.unsupported": "skipping {path}: it is not a supported file type.",
+        "warning.no-files": "no file to clean was found.",
+        "debug.file": "cleaning {path}.",
+        "warning.rewritten": "these files were already rewritten: {paths}.",
+        "warning.none-rewritten": "no file was rewritten.",
+        "info.file-cleaned": "cleaned {path}."
+    },
+    "clet.lib.cleaner": {
+        "error.read": "cannot read {path}: {reason}.",
+        "error.invalid-utf8": "cannot read {path}: it is not valid UTF-8 (invalid byte at offset {offset}).",
+        "error.parse": "cannot parse {path}: line {line}: {reason}.",
+        "error.entity": "cannot clean {path}: it contains the undefined entity {entity}.",
+        "error.duplicate-attribute": "cannot clean {path}: line {line}: duplicate attribute {name} once lower-cased.",
+        "error.svg-style": "cannot format the style element of {path}: line {line}: {reason}.",
+        "error.write": "cannot write {path}: {reason}."
+    },
+    "clet.lib.css_formatter": {
+        "error.css": "invalid CSS in {path}: line {line}: {reason}.",
+        "reason.unterminated-comment": "unterminated comment",
+        "reason.unterminated-string": "unterminated string",
+        "reason.unexpected-brace": "unexpected closing brace",
+        "reason.unclosed-brace": "unclosed brace"
     }
 }
 
