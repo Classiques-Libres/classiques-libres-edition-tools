@@ -28,6 +28,9 @@ from clet.lib.cleaner import (
     _sort_epub_type,
     discover,
     format_markup,
+    format_tree,
+    normalize_tree,
+    parse_markup,
     read_text,
     replace_file,
 )
@@ -674,6 +677,25 @@ def test_discover_order_independent(tmp_path: Path) -> None:
     forward = discover([first, second, tmp_path])
     backward = discover([tmp_path, second, first])
     assert forward.files == backward.files == sorted([first.resolve(), second.resolve()])
+
+
+def test_discover_custom_suffixes_skip_css(tmp_path: Path) -> None:
+    """Checks that `suffixes` limits directory walks and lists an excluded file Target as skipped."""
+    xhtml = _touch(tmp_path / "d" / "a.xhtml")
+    css = _touch(tmp_path / "d" / "b.css")
+    only = frozenset({".xhtml"})
+    assert discover([tmp_path / "d"], only).files == [xhtml.resolve()]
+    result = discover([css], only)
+    assert result.files == []
+    assert result.skipped == [css]
+
+
+def test_format_tree_matches_format_markup() -> None:
+    """Checks that `parse_markup` + `normalize_tree` + `format_tree` equals `format_markup`."""
+    text = f'<HTML xmlns="{_X}"><BODY CLASS="b a"><p>  Hi&nbsp;<i>you</i> <br/> x</p></BODY></HTML>'
+    tree = parse_markup(_XHTML, text)
+    normalize_tree(tree, _XHTML)
+    assert format_tree(tree, path=_XHTML) == format_markup(text, path=_XHTML)
 
 
 def test_read_text_removes_single_bom(tmp_path: Path) -> None:

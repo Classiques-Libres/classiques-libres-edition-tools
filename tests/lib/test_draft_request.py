@@ -91,7 +91,6 @@ def test_validation_errors_create_nothing_and_name_every_problem(
 ) -> None:
     """Missing or blank required options are all named, and nothing is written."""
     # Feature: create-draft-command, Property 6: Validation errors create nothing and name every problem
-    # Validates: Requirements 1.2, 1.3, 2.2, 2.3, 8.7
     bad = {k: _BLANKS[k][variant] for k in subset}
     with caplog.at_level(logging.ERROR), pytest.raises(ReportedError):
         DraftRequest.from_options(**_opts(output_dir=tmp_path, **bad))

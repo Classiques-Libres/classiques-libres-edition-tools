@@ -131,6 +131,20 @@
         "warning.none-rewritten": "aucun fichier n'a été réécrit.",
         "info.file-cleaned": "{path} nettoyé."
     },
+    "clet.commands.typogrify": {
+        "description.short": "Applique les règles typographiques au texte des fichiers XHTML.",
+        "description.long": "Applique les règles typographiques de la langue de chaque passage au texte des fichiers XHTML. Les fichiers ne sont réécrits que si tous ont été traités avec succès.",
+        "targets.help": "fichiers ou répertoires à traiter\u00a0; les répertoires sont parcourus récursivement.",
+        "no-quotes.help": "ne convertit pas les guillemets droits en guillemets typographiques.",
+        "error.target-missing": "impossible de traiter {path}\u00a0: il n'existe pas.",
+        "warning.unsupported": "{path} ignoré\u00a0: ce type de fichier n'est pas pris en charge.",
+        "warning.no-files": "aucun fichier à traiter n'a été trouvé.",
+        "debug.file": "traitement typographique de {path}.",
+        "warning.rewritten": "ces fichiers ont déjà été réécrits\u00a0: {paths}.",
+        "warning.none-rewritten": "aucun fichier n'a été réécrit.",
+        "info.file-typogrified": "{path} traité.",
+        "info.no-change": "aucun fichier ne nécessitait de changement typographique."
+    },
     "clet.lib.cleaner": {
         "error.read": "impossible de lire {path}\u00a0: {reason}.",
         "error.invalid-utf8": "impossible de lire {path}\u00a0: le fichier n'est pas en UTF-8 valide (octet invalide au décalage {offset}).",
@@ -146,5 +160,11 @@
         "reason.unterminated-string": "chaîne non terminée",
         "reason.unexpected-brace": "accolade fermante inattendue",
         "reason.unclosed-brace": "accolade non fermée"
+    },
+    "clet.lib.typographer": {
+        "warning.no-language": "{path}\u00a0: l'élément racine n'a pas de langue (xml:lang ou lang)\u00a0; fichier ignoré.",
+        "warning.language-conflict": "{path}\u00a0: xml:lang «\u202f{xml_lang}\u202f» et lang «\u202f{lang}\u202f» diffèrent sur l'élément racine\u00a0; xml:lang est utilisé.",
+        "warning.odd-quotes": "{path}, ligne {line}\u00a0: nombre impair de guillemets droits\u00a0; guillemets laissés inchangés.",
+        "error.assign": "impossible de réécrire le texte dans {path}\u00a0: {reason}."
     }
 }

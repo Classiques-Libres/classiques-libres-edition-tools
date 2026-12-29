@@ -75,7 +75,7 @@ def _parse(*args: str):
 
 
 def test_all_options_wired(tmp_path: Path) -> None:
-    """Every option of Requirement 1.1 is accepted and reaches the namespace."""
+    """Every create-draft option is accepted and reaches the namespace."""
     ns = _parse(
         "--author", "A", "--author", "B", "--title", "T", "--translator", "Tr", "--illustrator", "Il",
         "--email", "a@b.c", "--language", "fr", "--source-url", "https://x", "--license", "cc0",
@@ -110,7 +110,7 @@ def test_help_and_registry(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Captu
 
 
 def test_no_print(project_root: Path) -> None:
-    """The command reports through the logger only (Req 7.3)."""
+    """The command reports through the logger only."""
     tree = ast.parse((project_root / "src" / "clet" / "commands" / "create_draft.py").read_text(encoding="utf-8"))
     assert not [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "print"]
 

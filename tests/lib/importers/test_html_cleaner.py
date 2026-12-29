@@ -43,7 +43,7 @@ def _convert(html: str) -> list[Element]:
 @SETTINGS
 @given(texts=st.lists(paragraph_texts, min_size=1, max_size=6), seps=st.lists(separators, min_size=6, max_size=6))
 def test_plain_text_fallback(texts: list[str], seps: list[str]) -> None:
-    """N blank-line-separated paragraphs give N ``p`` elements with the same text (Requirement 5.3)."""
+    """N blank-line-separated paragraphs give N ``p`` elements with the same text."""
     text = "".join(t + s for t, s in zip(texts, seps, strict=False))
     result: list[Element] = plain_text_to_paragraphs(text, "en")
     assert [p.tag for p in result] == [f"{{{XHTML_NS}}}p"] * len(texts)
@@ -53,7 +53,7 @@ def test_plain_text_fallback(texts: list[str], seps: list[str]) -> None:
 @SETTINGS
 @given(noise=st.lists(noise_markup, min_size=1, max_size=5), real=paragraph_texts)
 def test_noise_removed_real_elements_remain(noise: list[str], real: str) -> None:
-    """Edit sections, navboxes, tables of contents and scripts go; real elements stay (Requirement 4.5)."""
+    """Edit sections, navboxes, tables of contents and scripts go; real elements stay."""
     html = f"<html><body>{''.join(noise)}<p>{real}</p><h2>{real}</h2></body></html>"
     result = _convert(html)
     assert [e.tag for e in result] == [f"{{{XHTML_NS}}}p", f"{{{XHTML_NS}}}h2"]
@@ -63,7 +63,7 @@ def test_noise_removed_real_elements_remain(noise: list[str], real: str) -> None
 @SETTINGS
 @given(texts=st.lists(paragraph_texts, min_size=1, max_size=5))
 def test_imported_content_round_trip(texts: list[str]) -> None:
-    """Imported XHTML serializes, parses and re-serializes to identical bytes (Requirements 4.3, 5.2)."""
+    """Imported XHTML serializes, parses and re-serializes to identical bytes."""
     html: str = "<html><body>" + "".join(f"<div><p>{t} &amp; <i>{t}</i></p></div>" for t in texts) + "</body></html>"
     holder = etree.Element(f"{{{XHTML_NS}}}body")
     holder.extend(_convert(html))
@@ -73,7 +73,7 @@ def test_imported_content_round_trip(texts: list[str]) -> None:
 
 
 def test_malformed_html_becomes_well_formed() -> None:
-    """Unclosed tags and a stray ``&`` yield XHTML that serializes and parses back (Requirements 4.3, 5.2)."""
+    """Unclosed tags and a stray ``&`` yield XHTML that serializes and parses back."""
     result = _convert("<html><body><p>Fish & chips<p>Second <b>bold<div>after</body>")
     holder = etree.Element(f"{{{XHTML_NS}}}body")
     holder.extend(result)

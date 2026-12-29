@@ -110,7 +110,7 @@ def _text(root: Element) -> str:
 @SETTINGS
 @given(translator=optional_names, illustrator=optional_names)
 def test_optional_metadata_iff_provided(translator: str | None, illustrator: str | None) -> None:
-    """Translator and illustrator appear in every file iff given (Requirement 3.3)."""
+    """Translator and illustrator appear in every file iff given."""
     docs = build_all(translator=translator, illustrator=illustrator)
     for name, root in docs.items():
         for ident, value in (("translator", translator), ("illustrator", illustrator)):
@@ -136,7 +136,7 @@ def test_opf_refinements_removed_with_contributor() -> None:
 @SETTINGS
 @given(title=names, author=names, translator=names)
 def test_escaping_single_pass(title: str, author: str, translator: str) -> None:
-    """Values with ``& < > "`` serialize and parse back identical (Requirement 3.5)."""
+    """Values with ``& < > "`` serialize and parse back identical."""
     docs = build_all(title=title, author=author, translator=translator)
     for root in docs.values():
         reparsed = parse_xml(etree.tostring(root, encoding="utf-8"))
@@ -167,7 +167,7 @@ def test_missing_string_raises() -> None:
 @SETTINGS
 @given(title=names, author=names, translator=optional_names, source=st.sampled_from([SOURCE, None]))
 def test_round_trip(title: str, author: str, translator: str | None, source: str | None) -> None:
-    """Serialize, parse and re-serialize gives the same bytes and tree (Requirements 3.6, 8.4)."""
+    """Serialize, parse and re-serialize gives the same bytes and tree."""
     for root in build_all(title=title, author=author, translator=translator, source=source).values():
         first = etree.tostring(root, xml_declaration=True, encoding="utf-8")
         second = etree.tostring(parse_xml(first), xml_declaration=True, encoding="utf-8")
@@ -177,7 +177,7 @@ def test_round_trip(title: str, author: str, translator: str | None, source: str
 @SETTINGS
 @given(title=names, author=names)
 def test_written_bytes(title: str, author: str) -> None:
-    """Files written by write_xml have no BOM and no CR (Requirement 3.7)."""
+    """Files written by write_xml have no BOM and no CR."""
     with tempfile.TemporaryDirectory() as folder:
         for name, root in build_all(title=title, author=author).items():
             path = Path(folder) / name

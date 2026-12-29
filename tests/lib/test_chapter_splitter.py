@@ -74,7 +74,6 @@ def _segment(draw: st.DrawFn) -> str:
 
 
 # Feature: split-file-command, Property 1: Segment round trip
-# **Validates: Requirements 4.1, 4.2, 4.3, 4.9, 8.2, 8.6**
 @settings(max_examples=100)
 @given(segments=st.lists(_segment(), min_size=1, max_size=50))
 def test_segment_round_trip(segments: list[str]) -> None:
@@ -194,10 +193,7 @@ def _parse_roman(numeral: str) -> int:
 # Feature: split-file-command, Property 5: Roman numeral round trip
 # Exhaustive over the whole 1..3999 domain, which is cheaper than sampling it.
 def test_roman_numeral_round_trip() -> None:
-    """Parsing ``to_roman(n)`` gives back ``n`` for every n in 1..3999.
-
-    **Validates: Requirements 5.5, 8.3, 8.6**
-    """
+    """Parsing ``to_roman(n)`` gives back ``n`` for every n in 1..3999."""
     for n in range(1, 4000):
         assert _parse_roman(to_roman(n)) == n
 
@@ -215,7 +211,6 @@ def _numbering(draw: st.DrawFn) -> tuple[int, int, str]:
 
 
 # Feature: split-file-command, Property 3: Numbering and filename formatting
-# **Validates: Requirements 5.1, 5.2, 8.6**
 @settings(max_examples=100)
 @given(params=_numbering())
 def test_numbering_and_filename_formatting(params: tuple[int, int, str]) -> None:
@@ -238,7 +233,6 @@ _CHAPTER_TEXT = st.lists(st.one_of(_TEXT_ALPHABET, _PLACEHOLDER), max_size=8).ma
 
 
 # Feature: split-file-command, Property 4: Single-pass rendering preserves chapter text
-# **Validates: Requirements 5.3, 5.7, 5.8, 8.4, 8.6**
 @settings(max_examples=100)
 @given(text=_CHAPTER_TEXT, number=st.integers(min_value=1, max_value=3999))
 def test_render_preserves_chapter_text(text: str, number: int) -> None:
@@ -253,7 +247,6 @@ _LANGUAGE_TAG = st.lists(_SUBTAG, min_size=1, max_size=4).map("-".join)
 
 
 # Feature: split-file-command, Property 2: Language used verbatim in every chapter
-# **Validates: Requirements 3.1, 8.6**
 @settings(max_examples=100)
 @given(tag=_LANGUAGE_TAG, segments=st.lists(_CHAPTER_TEXT, min_size=1, max_size=5))
 def test_language_used_verbatim_in_every_chapter(tag: str, segments: list[str]) -> None:

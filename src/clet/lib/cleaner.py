@@ -215,7 +215,7 @@ def _normalize_attributes(node: Element, path: PurePath, *, xhtml: bool) -> None
         node.attrib[key] = value
 
 
-def _normalize(tree: etree._ElementTree, path: PurePath) -> None:  # pyright: ignore[reportPrivateUsage]
+def normalize_tree(tree: etree._ElementTree, path: PurePath) -> None:  # pyright: ignore[reportPrivateUsage]
     """Normalize a parsed tree in place (NFC, attribute cleanup, XHTML lower-casing and token sorting).
 
     Args:
@@ -425,7 +425,7 @@ def _is_preserved(node: Element) -> bool:
     return _local(node) == "pre" or node.get(f"{{{_XML_NS}}}space") == "preserve"
 
 
-def _is_mixed(node: Element) -> bool:
+def is_mixed(node: Element) -> bool:
     """Tell whether an element is a Mixed_Content_Element (refined definition).
 
     Args:
@@ -573,7 +573,7 @@ def _write(node: Element, depth: int, ctx: _Context, lines: list[str]) -> None:
         and _has_text(node.text)
     ):
         _write_style(node, depth, ctx, lines)
-    elif _is_mixed(node):
+    elif is_mixed(node):
         lines.append(_inline(node, depth, ctx))
     elif len(node) == 0:
         lines.append(pad + _start_tag(node, ctx, empty=True))
@@ -620,7 +620,23 @@ def format_markup(text: str, *, path: PurePath) -> str:
         CleanError: If the markup cannot be parsed or formatted.
     """
     tree = parse_markup(path, text)
-    _normalize(tree, path)
+    normalize_tree(tree, path)
+    return format_tree(tree, path=path)
+
+
+def format_tree(tree: etree._ElementTree, *, path: PurePath) -> str:  # pyright: ignore[reportPrivateUsage]
+    """Serialize a parsed, normalized markup tree.
+
+    Args:
+        tree: The tree from ``parse_markup``, normalized by ``normalize_tree``.
+        path: The file path; the suffix (any case) selects the XHTML or SVG specifics.
+
+    Returns:
+        The Formatted_Output: XML declaration, one node per line (mixed content on one line), one final LF.
+
+    Raises:
+        CleanError: If the tree cannot be formatted.
+    """
     suffix = path.suffix.lower()
     ctx = _Context(path, xhtml=suffix == ".xhtml", svg=suffix == ".svg")
     root = tree.getroot()
@@ -651,11 +667,12 @@ class Discovery:
     skipped: list[Path]
 
 
-def discover(targets: list[Path]) -> Discovery:
+def discover(targets: list[Path], suffixes: frozenset[str] = SUPPORTED_SUFFIXES) -> Discovery:
     """Find the files to clean.
 
     Args:
         targets: Files and directories given on the command line.
+        suffixes: Lower-case suffixes of the files to keep.
 
     Returns:
         The files to clean, the missing Targets and the unsupported file Targets.
@@ -669,10 +686,8 @@ def discover(targets: list[Path]) -> Discovery:
         elif target.is_dir():
             for root, dirnames, filenames in target.walk():
                 dirnames[:] = [name for name in dirnames if not name.startswith(".")]
-                found.update(
-                    (root / name).resolve() for name in filenames if Path(name).suffix.lower() in SUPPORTED_SUFFIXES
-                )
-        elif target.suffix.lower() in SUPPORTED_SUFFIXES:
+                found.update((root / name).resolve() for name in filenames if Path(name).suffix.lower() in suffixes)
+        elif target.suffix.lower() in suffixes:
             found.add(target.resolve())
         else:
             skipped.append(target)

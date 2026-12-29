@@ -115,7 +115,7 @@ def test_optional_people_in_files(tmp_path: Path) -> None:
 
 
 def test_ampersand_title_parses(tmp_path: Path) -> None:
-    """A title with & gives well-formed files (Requirement 3.5)."""
+    """A title with & gives well-formed files."""
     project = build_draft(_request(tmp_path, title="Guerre & Paix", author=["A & B"]))
     for f in _files(project):
         if f.suffix in {".xhtml", ".opf", ".xml", ".svg"}:
@@ -127,7 +127,7 @@ def test_ampersand_title_parses(tmp_path: Path) -> None:
 
 
 def test_existing_needs_force(tmp_path: Path) -> None:
-    """An existing project is kept without force and replaced with it (Requirement 1.7)."""
+    """An existing project is kept without force and replaced with it."""
     project = build_draft(_request(tmp_path))
     (project / "old.txt").write_text("x", encoding="utf-8")
     before = {p: p.read_bytes() for p in _files(project)}
@@ -138,7 +138,7 @@ def test_existing_needs_force(tmp_path: Path) -> None:
 
 
 def test_force_replaces(tmp_path: Path) -> None:
-    """With force nothing of the old project remains (Requirement 1.8)."""
+    """With force nothing of the old project remains."""
     project = build_draft(_request(tmp_path))
     (project / "old.txt").write_text("x", encoding="utf-8")
     (project / "src/epub/text/extra.xhtml").write_text("x", encoding="utf-8")
@@ -156,7 +156,7 @@ def _boom(*_a: object, **_k: object) -> None:
 @pytest.mark.parametrize("target", ["_write_tree", "write_xml", "load_strings", "_move_into_place"])
 @pytest.mark.parametrize("force", [False, True])
 def test_failure_leaves_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str, force: bool) -> None:
-    """A fault at any build step leaves no ``.clet-*`` and the old project intact (Requirement 1.9)."""
+    """A fault at any build step leaves no ``.clet-*`` and the old project intact."""
     old = build_draft(_request(tmp_path)) if force else None
     if old:
         (old / "old.txt").write_text("x", encoding="utf-8")

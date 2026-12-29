@@ -36,3 +36,7 @@ class SplitFileError(CletError):
 
 class CleanError(CletError):
     """Unreadable, malformed or unwritable file in clean; message is user-facing."""
+
+
+class TypogrifyError(CletError):
+    """Typographer failure while rewriting a parsed document in typogrify."""

@@ -130,6 +130,20 @@
         "warning.none-rewritten": "no file was rewritten.",
         "info.file-cleaned": "cleaned {path}."
     },
+    "clet.commands.typogrify": {
+        "description.short": "Apply typography rules to the text of XHTML files.",
+        "description.long": "Apply the typography rules of each passage's language to the text of XHTML files. Files are rewritten only when every file was processed successfully.",
+        "targets.help": "files or directories to typogrify; directories are searched recursively.",
+        "no-quotes.help": "do not convert straight quotes to typographic quotes.",
+        "error.target-missing": "cannot typogrify {path}: it does not exist.",
+        "warning.unsupported": "skipping {path}: it is not a supported file type.",
+        "warning.no-files": "no file to typogrify was found.",
+        "debug.file": "typogrifying {path}.",
+        "warning.rewritten": "these files were already rewritten: {paths}.",
+        "warning.none-rewritten": "no file was rewritten.",
+        "info.file-typogrified": "typogrified {path}.",
+        "info.no-change": "no file needed typography changes."
+    },
     "clet.lib.cleaner": {
         "error.read": "cannot read {path}: {reason}.",
         "error.invalid-utf8": "cannot read {path}: it is not valid UTF-8 (invalid byte at offset {offset}).",
@@ -145,6 +159,12 @@
         "reason.unterminated-string": "unterminated string",
         "reason.unexpected-brace": "unexpected closing brace",
         "reason.unclosed-brace": "unclosed brace"
+    },
+    "clet.lib.typographer": {
+        "warning.no-language": "{path}: the root element has no language (xml:lang or lang); file skipped.",
+        "warning.language-conflict": "{path}: xml:lang \"{xml_lang}\" and lang \"{lang}\" differ on the root element; using xml:lang.",
+        "warning.odd-quotes": "{path}, line {line}: odd number of straight double quotes; quotes left unchanged.",
+        "error.assign": "cannot rewrite text in {path}: {reason}."
     }
 }
 
