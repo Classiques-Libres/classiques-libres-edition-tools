@@ -42,6 +42,10 @@ class TypogrifyError(CletError):
     """Typographer failure while rewriting a parsed document in typogrify."""
 
 
+class SemanticateError(CletError):
+    """Unsupported ``epub`` prefix or rejected text assignment in semanticate."""
+
+
 class InteractiveReplaceError(CletError):
     """Bad pattern or template, unreadable file or write failure in interactive-replace."""
 

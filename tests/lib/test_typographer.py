@@ -14,7 +14,8 @@ import pytest
 from lxml import etree
 
 from clet.lib.markup import normalize_tree, parse_markup
-from clet.lib.typographer import typogrify_tree
+from clet.lib.typographer import Slot, collect, new_element, place_elements, typogrify_tree
+from clet.lib.xml_io import local_name
 
 _NBSP = "\u00a0"
 _NNBSP = "\u202f"
@@ -125,3 +126,70 @@ def test_conflicting_languages_warn_and_use_xml_lang(caplog: pytest.LogCaptureFi
     assert body == f"a{_NNBSP};"
     assert [r.levelno for r in caplog.records] == [logging.WARNING]
     assert "xml:lang" in caplog.records[0].getMessage()
+
+
+def test_collect_defaults() -> None:
+    """With default arguments, protected elements and ``br`` are sentinels and URL tokens lose their language."""
+    p = etree.fromstring("<p>Un <i>mot</i> et <code>x</code> a<br/>b http://a.fr/x fin</p>")
+    tracked, nodes = collect(p, "fr")
+    i, code, br = p
+    assert tracked.text == "Un mot et \x00 a\x01b http://a.fr/x fin"
+    assert nodes == [Slot(p, "text"), Slot(i, "text"), Slot(i, "tail"), Slot(code, "tail"), Slot(br, "tail")]
+    owners = {c: m for c, m in zip(tracked.text, tracked.meta, strict=True) if c in "\x00\x01"}
+    assert owners == {"\x00": (-1, None, False), "\x01": (-1, None, False)}
+    assert tracked.meta[0] == (0, "fr", False)
+    assert tracked.meta[3] == (1, "fr", False)
+    assert tracked.meta[6] == (2, "fr", False)
+    assert tracked.meta[tracked.text.index(" a") + 1] == (3, "fr", False)
+    assert tracked.meta[tracked.text.index("b ")] == (4, "fr", False)
+    url = tracked.text.index("http")
+    assert all(m == (4, None, False) for m in tracked.meta[url : url + len("http://a.fr/x")])
+    assert tracked.meta[-1] == (4, "fr", False)
+
+
+def test_collect_skip_is_context_only() -> None:
+    """A skipped ``abbr`` is unowned and language-less; its tail keeps the parent's key."""
+    p = etree.fromstring("<p>Il a <abbr>M.</abbr> Dupont</p>")
+    abbr = p[0]
+    tracked, nodes = collect(p, "fr", skip=lambda e: local_name(e) == "abbr")
+    assert tracked.text == "Il a M. Dupont"
+    assert nodes == [Slot(p, "text"), Slot(abbr, "tail")]
+    assert [tuple(m) for m in tracked.meta[5:7]] == [(-1, None, False)] * 2
+    assert tracked.meta[4] == (0, "fr", False)
+    assert tracked.meta[7] == (1, "fr", False)
+
+
+def test_collect_custom_key_of() -> None:
+    """``key_of`` replaces the key stored with each character, including the one of a tail."""
+    p = etree.fromstring('<p>a <span lang="en">b</span> c</p>')
+    tracked, _nodes = collect(p, "fr", key_of=lambda tag: tag.upper() if tag else None)
+    assert [m.lang for m in tracked.meta] == ["FR"] * 2 + ["EN"] + ["FR"] * 2
+
+
+def test_place_elements_text_slot() -> None:
+    """Elements for a ``text`` slot become the first children, in order."""
+    p = etree.fromstring("<p>a<i/></p>")
+    slot = Slot(p, "text")
+    place_elements(slot, [new_element(slot, "sup"), new_element(slot, "abbr")])
+    assert [c.tag for c in p] == ["sup", "abbr", "i"]
+
+
+def test_place_elements_tail_slot_keeps_namespace() -> None:
+    """Elements for a ``tail`` slot follow their element, in the namespace of the anchor."""
+    ns = "{http://www.w3.org/1999/xhtml}"
+    p = etree.fromstring(f'<p xmlns="{ns[1:-1]}"><i/>t<b/></p>')
+    slot = Slot(p[0], "tail")
+    place_elements(slot, [new_element(slot, "sup"), new_element(slot, "abbr")])
+    assert [c.tag for c in p] == [f"{ns}i", f"{ns}sup", f"{ns}abbr", f"{ns}b"]
+
+
+def test_place_elements_comment_tail() -> None:
+    """The tail of a comment uses its parent as anchor and the new elements follow the comment."""
+    ns = "http://www.w3.org/1999/xhtml"
+    p = etree.fromstring(f'<p xmlns="{ns}"><!--c-->t<b/></p>')
+    slot = Slot(p[0], "tail")
+    new = new_element(slot, "sup")
+    assert new.tag == f"{{{ns}}}sup"
+    place_elements(slot, [new])
+    assert p[1] is new
+    assert p[0].tag is etree.Comment

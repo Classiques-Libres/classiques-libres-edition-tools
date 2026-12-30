@@ -139,6 +139,17 @@
         "info.file-typogrified": "typogrified {path}.",
         "info.no-change": "no file needed typography changes."
     },
+    "clet.commands.semanticate": {
+        "description.short": "Add semantic markup to the text of XHTML files.",
+        "description.long": "Add semantic markup (abbreviations, name titles, Roman numerals, measurements) to the text of XHTML files, using the rules of each passage's language. Files are rewritten only when every file was processed successfully.",
+        "targets.help": "files or directories to semanticate; directories are searched recursively.",
+        "error.target-missing": "cannot semanticate {path}: it does not exist.",
+        "warning.no-files": "no file to semanticate was found.",
+        "debug.file": "semanticating {path}.",
+        "debug.skip-ignored": "skipping {path}: it is an imprint, copyright, table of contents or list of illustrations file.",
+        "info.file-semanticated": "semanticated {path}.",
+        "info.no-change": "no file needed semantic changes."
+    },
     "clet.commands.interactive_replace": {
         "description.short": "Search and replace with a regular expression, asking for each match.",
         "description.long": "Search the XHTML files for a regular expression and ask, match by match, whether to replace it. Answers: y replaces this match, n keeps it, a replaces this and all remaining matches in the file, r keeps this and all remaining matches in the file, q keeps the remaining matches and quits. Each file is saved when its last decision is made.",
@@ -199,6 +210,11 @@
         "warning.no-language": "{path}: the root element has no language (xml:lang or lang); file skipped.",
         "warning.language-conflict": "{path}: xml:lang \"{xml_lang}\" and lang \"{lang}\" differ on the root element; using xml:lang.",
         "warning.odd-quotes": "{path}, line {line}: odd number of straight double quotes; quotes left unchanged.",
+        "error.assign": "cannot rewrite text in {path}: {reason}."
+    },
+    "clet.lib.semanticator": {
+        "warning.no-body": "{path}: the document has no body element; file skipped.",
+        "error.epub-prefix": "{path}: the epub prefix is bound to \"{namespace}\" instead of the OPS namespace.",
         "error.assign": "cannot rewrite text in {path}: {reason}."
     }
 }

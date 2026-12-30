@@ -38,7 +38,7 @@ _ = translator(__name__)
 PROTECTED = frozenset({"pre", "code", "kbd", "samp", "var", "script", "style", "math", "svg"})
 
 
-def _language(element: Element, inherited: str | None) -> str | None:
+def language(element: Element, inherited: str | None) -> str | None:
     """Return the language of an element.
 
     Args:
@@ -52,7 +52,7 @@ def _language(element: Element, inherited: str | None) -> str | None:
     return value if value is not None else element.get("lang", inherited)
 
 
-def _root_language(root: Element, path: Path) -> str | None:
+def root_language(root: Element, path: Path) -> str | None:
     """Return the root language, warning about a missing language or a conflict.
 
     Args:
@@ -69,17 +69,17 @@ def _root_language(root: Element, path: Path) -> str | None:
         return None
     if xml_lang and lang and primary_subtag(xml_lang).lower() != primary_subtag(lang).lower():
         logger.warning(_("warning.language-conflict").format(path=path, xml_lang=xml_lang, lang=lang))
-    return _language(root, None)
+    return language(root, None)
 
 
-class _Slot(NamedTuple):
+class Slot(NamedTuple):
     """A text node of a Block_Text: the ``text`` or the ``tail`` of an element."""
 
     element: Element
     kind: Literal["text", "tail"]
 
 
-def _iter_unprotected(
+def iter_unprotected(
     element: Element, lang: str | None = None, *, leaf: Callable[[Element], bool] | None = None
 ) -> Iterator[tuple[Element, str | None]]:
     """Yield every element outside protected ones, with its language, in document order.
@@ -96,17 +96,33 @@ def _iter_unprotected(
     """
     if local_name(element) in PROTECTED:
         return
-    lang = _language(element, lang)
+    lang = language(element, lang)
     # Decided before yielding: the caller may edit the element.
     descend = leaf is None or not leaf(element)
     yield element, lang
     if descend:
         for child in element:
             if local_name(child):
-                yield from _iter_unprotected(child, lang, leaf=leaf)
+                yield from iter_unprotected(child, lang, leaf=leaf)
 
 
-def _collect(element: Element, lang: str | None) -> tuple[TrackedText, list[_Slot]]:
+def _flatten(element: Element) -> str:
+    """Return the descendant text and tails of an element, without comments and processing instructions."""
+    parts = [element.text or ""]
+    for child in element:
+        if local_name(child):
+            parts.append(_flatten(child))
+        parts.append(child.tail or "")
+    return "".join(parts)
+
+
+def collect(
+    element: Element,
+    lang: str | None,
+    *,
+    key_of: Callable[[str | None], str | None] = rule_key,
+    skip: Callable[[Element], bool] | None = None,
+) -> tuple[TrackedText, list[Slot]]:
     r"""Flatten a Block_Text into a :class:`TrackedText`.
 
     Protected elements become ``\x00`` and ``br`` becomes ``\x01`` (both unowned). Comments and processing
@@ -115,19 +131,22 @@ def _collect(element: Element, lang: str | None) -> tuple[TrackedText, list[_Slo
     Args:
         element: The mixed-content element.
         lang: Its language.
+        key_of: Maps a language tag to the key stored with each character.
+        skip: Children for which it returns True contribute their flattened text as one unowned,
+            language-less part (context only); their tail is processed as usual.
 
     Returns:
         The tracked text (NFC) and the text node owning each index.
     """
-    nodes: list[_Slot] = []
+    nodes: list[Slot] = []
     parts: list[tuple[str, int, str | None]] = []
 
     def add(value: str | None, owner_element: Element, kind: Literal["text", "tail"], key: str | None) -> None:
         parts.append((unicodedata.normalize("NFC", value or ""), len(nodes), key))
-        nodes.append(_Slot(owner_element, kind))
+        nodes.append(Slot(owner_element, kind))
 
     def visit(node: Element, node_lang: str | None) -> None:
-        key = rule_key(node_lang)
+        key = key_of(node_lang)
         add(node.text, node, "text", key)
         for child in node:
             name = local_name(child)
@@ -135,8 +154,10 @@ def _collect(element: Element, lang: str | None) -> tuple[TrackedText, list[_Slo
                 parts.append(("\x00", -1, None))
             elif name == "br":
                 parts.append(("\x01", -1, None))
+            elif name and skip is not None and skip(child):
+                parts.append((unicodedata.normalize("NFC", _flatten(child)), -1, None))
             elif name:
-                visit(child, _language(child, node_lang))
+                visit(child, language(child, node_lang))
             add(child.tail, child, "tail", key)
 
     visit(element, lang)
@@ -171,7 +192,7 @@ def _process_block(element: Element, lang: str | None, *, path: Path, quotes: bo
     Returns:
         True if any text changed.
     """
-    tracked, nodes = _collect(element, lang)
+    tracked, nodes = collect(element, lang)
     _apply_rules(tracked, element, path=path, quotes=quotes)
     return _write_back(tracked, nodes, path=path)
 
@@ -198,37 +219,64 @@ def _runs(node_chars: list[tuple[str, bool]]) -> tuple[str, list[tuple[str, str]
     return runs[0], list(zip(sups, runs[1:], strict=True))
 
 
-def _insert_sups(slot: _Slot, sups: list[tuple[str, str]]) -> None:
-    """Insert one ``sup`` element per ``(text, tail)`` pair right after the start of a text node.
+def new_element(slot: Slot, name: str) -> Element:
+    """Create an element named ``name`` in the namespace of the slot's anchor element.
 
     Args:
-        slot: The text node: ``sup`` elements become the first children (``text``) or the next siblings
-            (``tail``) of its element.
-        sups: The text and tail of each ``sup``, in order.
+        slot: The text node. Comments and processing instructions (tail only) use their parent as anchor.
+        name: The local name.
+
+    Returns:
+        The new, detached element.
     """
-    element, kind = slot
+    element = slot.element
     parent = element.getparent()
-    # Comments and processing instructions (tail only) have a function as tag: use the parent.
     anchor = parent if callable(element.tag) else element
     tag = anchor.tag if anchor is not None and not callable(anchor.tag) else ""
     namespace = tag.partition("}")[0] + "}" if tag.startswith("{") else ""
-    for k, (word, rest) in enumerate(sups):
-        sup = (anchor if anchor is not None else element).makeelement(f"{namespace}sup")
-        sup.text, sup.tail = word, rest
-        if kind == "text":
-            element.insert(k, sup)
+    return (anchor if anchor is not None else element).makeelement(f"{namespace}{name}")
+
+
+def place_elements(slot: Slot, elements: list[Element]) -> None:
+    """Insert elements right after the start of a text node.
+
+    Args:
+        slot: The text node: the elements become the first children (``text``) or the next siblings
+            (``tail``) of its element.
+        elements: The elements, in order.
+    """
+    element = slot.element
+    parent = element.getparent()
+    for k, new in enumerate(elements):
+        if slot.kind == "text":
+            element.insert(k, new)
         elif parent is not None:
-            parent.insert(parent.index(element) + 1 + k, sup)
+            parent.insert(parent.index(element) + 1 + k, new)
 
 
-def _write_back(tracked: TrackedText, nodes: list[_Slot], *, path: Path) -> bool:
+def _insert_sups(slot: Slot, sups: list[tuple[str, str]]) -> None:
+    """Insert one ``sup`` element per ``(text, tail)`` pair right after the start of a text node.
+
+    Args:
+        slot: The text node, as for :func:`place_elements`.
+        sups: The text and tail of each ``sup``, in order.
+    """
+    elements: list[Element] = []
+    for word, rest in sups:
+        sup = new_element(slot, "sup")
+        sup.text, sup.tail = word, rest
+        elements.append(sup)
+    place_elements(slot, elements)
+
+
+def _write_back(tracked: TrackedText, nodes: list[Slot], *, path: Path) -> bool:
     """Write the edited characters back to their text and tail nodes, inserting ``sup`` elements.
 
     A node is assigned only if its new value differs from the NFC of its original value.
 
     Args:
         tracked: The edited Block_Text.
-        nodes: The node owning each index, as returned by :func:`_collect`.
+        nodes: The node owning each index, as returned by :func:`collect`.
         path: The file path, for messages.
 
     Returns:
@@ -272,7 +320,7 @@ def _walk(root: Element, *, path: Path, quotes: bool) -> bool:
         True if any text changed.
     """
     changed = False
-    for element, lang in _iter_unprotected(root, leaf=is_mixed):
+    for element, lang in iter_unprotected(root, leaf=is_mixed):
         if is_mixed(element):
             changed = _process_block(element, lang, path=path, quotes=quotes) or changed
     return changed
@@ -289,7 +337,7 @@ def typogrify_tree(root: Element, *, path: Path, quotes: bool) -> bool:
     Returns:
         True if any node changed. False also when the root has no language (a warning is logged).
     """
-    if _root_language(root, path) is None:
+    if root_language(root, path) is None:
         return False
     changed = _walk(root, path=path, quotes=quotes)
     return _walk_alts(root, quotes=quotes) or changed
@@ -306,7 +354,7 @@ def _walk_alts(root: Element, *, quotes: bool) -> bool:
         True if any ``alt`` changed.
     """
     changed = False
-    for element, lang in _iter_unprotected(root):
+    for element, lang in iter_unprotected(root):
         alt = element.get("alt") if local_name(element) == "img" else None
         if alt is None or not (key := rule_key(lang)):
             continue

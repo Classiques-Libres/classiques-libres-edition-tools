@@ -140,6 +140,17 @@
         "info.file-typogrified": "{path} traité.",
         "info.no-change": "aucun fichier ne nécessitait de changement typographique."
     },
+    "clet.commands.semanticate": {
+        "description.short": "Ajoute un balisage sémantique au texte des fichiers XHTML.",
+        "description.long": "Ajoute un balisage sémantique (abréviations, titres de noms, nombres romains, mesures) au texte des fichiers XHTML, selon les règles de la langue de chaque passage. Les fichiers ne sont réécrits que si tous ont été traités avec succès.",
+        "targets.help": "fichiers ou répertoires à traiter\u00a0; les répertoires sont parcourus récursivement.",
+        "error.target-missing": "impossible de traiter {path}\u00a0: il n'existe pas.",
+        "warning.no-files": "aucun fichier à traiter n'a été trouvé.",
+        "debug.file": "ajout de la sémantique dans {path}.",
+        "debug.skip-ignored": "{path} ignoré\u00a0: c'est une page de colophon, de droits, de table des matières ou de liste des illustrations.",
+        "info.file-semanticated": "{path} traité.",
+        "info.no-change": "aucun fichier ne nécessitait de changement sémantique."
+    },
     "clet.commands.interactive_replace": {
         "description.short": "Recherche et remplace avec une expression régulière, en demandant pour chaque occurrence.",
         "description.long": "Recherche une expression régulière dans les fichiers XHTML et demande, occurrence par occurrence, s'il faut la remplacer. Réponses\u00a0: y remplace cette occurrence, n la conserve, a remplace celle-ci et toutes les suivantes du fichier, r conserve celle-ci et toutes les suivantes du fichier, q conserve les suivantes et quitte. Chaque fichier est enregistré après sa dernière décision.",
@@ -200,6 +211,11 @@
         "warning.no-language": "{path}\u00a0: l'élément racine n'a pas de langue (xml:lang ou lang)\u00a0; fichier ignoré.",
         "warning.language-conflict": "{path}\u00a0: xml:lang «\u202f{xml_lang}\u202f» et lang «\u202f{lang}\u202f» diffèrent sur l'élément racine\u00a0; xml:lang est utilisé.",
         "warning.odd-quotes": "{path}, ligne {line}\u00a0: nombre impair de guillemets droits\u00a0; guillemets laissés inchangés.",
+        "error.assign": "impossible de réécrire le texte dans {path}\u00a0: {reason}."
+    },
+    "clet.lib.semanticator": {
+        "warning.no-body": "{path}\u00a0: le document n'a pas d'élément body\u00a0; fichier ignoré.",
+        "error.epub-prefix": "{path}\u00a0: le préfixe epub est lié à «\u202f{namespace}\u202f» au lieu de l'espace de noms OPS.",
         "error.assign": "impossible de réécrire le texte dans {path}\u00a0: {reason}."
     }
 }
