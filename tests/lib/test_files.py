@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -175,6 +176,7 @@ def test_read_text_custom_error_and_messages(tmp_path: Path, key: str) -> None:
     assert str(info.value) == _(key, ns=split_file.__name__).format(path=path)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="windows ignores permissions")
 def test_replace_file_content_and_mode(tmp_path: Path) -> None:
     """Checks that a replaced file gets the new content and keeps its permission bits."""
     path = _touch(tmp_path / "a.css", "old")
