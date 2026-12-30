@@ -159,6 +159,59 @@ def split_at_ids(text: str, ids: list[str]) -> list[str]:
     return [text[a:b] for a, b in zip(starts, [*starts[1:], len(text)], strict=True)]
 
 
+_TAG = re.compile(
+    r"<!--.*?-->|<!\[CDATA\[.*?\]\]>|<[?!][^>]*>"
+    r"|<(/?)([A-Za-z][^\s/>]*)((?:\"[^\"]*\"|'[^']*'|[^>\"'])*)>",
+    re.DOTALL,
+)
+_VOID = frozenset(
+    ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]
+)
+_TEMPLATE_TAGS = frozenset(("html", "body"))  # the chapter template already supplies these
+
+
+def balance_tags(text: str) -> str:
+    """Make the tags of a chapter fragment balanced, without removing any content.
+
+    Cutting a document at markers leaves fragments with elements that open and are never closed,
+    or close without being opened. This drops the ``html`` and ``body`` tags (the chapter template
+    provides them), drops closing tags that match no open element, and appends the missing closing
+    tags at the end. A closing tag that matches an outer element first closes the elements
+    left open inside it. Text, comments and void or self-closing elements are untouched.
+
+    Args:
+        text: A chapter fragment.
+
+    Returns:
+        The fragment with balanced tags.
+    """
+    out: list[str] = []
+    stack: list[str] = []
+    pos = 0
+    for m in _TAG.finditer(text):
+        out.append(text[pos : m.start()])
+        pos = m.end()
+        closing, raw, rest = m.groups()
+        if raw is None:  # comment, CDATA, declaration or processing instruction
+            out.append(m.group())
+            continue
+        name = raw.lower()
+        if name in _TEMPLATE_TAGS:
+            continue
+        if closing:
+            if name not in stack:
+                continue
+            while stack[-1] != name:
+                out.append(f"</{stack.pop()}>")
+            stack.pop()
+        elif name not in _VOID and not rest.rstrip().endswith("/"):
+            stack.append(name)
+        out.append(m.group())
+    out.append(text[pos:])
+    out.extend(f"</{name}>" for name in reversed(stack))
+    return "".join(out)
+
+
 _ROMAN_TABLE = (
     (1000, "M"),
     (900, "CM"),

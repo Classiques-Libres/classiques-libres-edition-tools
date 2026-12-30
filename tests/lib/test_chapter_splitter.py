@@ -298,3 +298,13 @@ def test_plan_chapters_explicit_filenames() -> None:
         (3, "intro", "intro.xhtml", "x", "III"),
         (4, "ch", "ch", "y", "IV"),
     ]
+
+
+def test_balance_tags_repairs_split_document() -> None:
+    """Unclosed tags are closed, unopened closing tags and html/body tags dropped, content kept."""
+    from clet.lib.chapter_splitter import balance_tags
+
+    assert balance_tags('<html><body><section id="a"><p>1<br/>x\n') == '<section id="a"><p>1<br/>x\n</p></section>'
+    assert balance_tags("<p>2</p>\n</section></body></html>") == "<p>2</p>\n"
+    assert balance_tags("<div><p>a</div><!-- </x> -->") == "<div><p>a</p></div><!-- </x> -->"
+    assert balance_tags("<p>ok</p>") == "<p>ok</p>"

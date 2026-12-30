@@ -19,6 +19,7 @@ from clet.errors import SplitFileError
 from clet.i18n import translator
 from clet.lib.chapter_splitter import (
     SPLIT_MARKER,
+    balance_tags,
     detect_language,
     plan_chapters,
     render_chapter,
@@ -83,7 +84,7 @@ class SplitFile(CletCommand):
                     _logger.warning(_("warning.no-marker").format(path=source))
                 fmt: str = args.filename_format
                 filenames = (fmt.replace("%n", str(n)) for n in count(start_at))
-            chapters = plan_chapters(segments, start_at, filenames)
+            chapters = plan_chapters([balance_tags(s) for s in segments], start_at, filenames)
             rendered = [(c.filename, render_chapter(template, c, language)) for c in chapters]
             written = write_chapters(args.output_dir, rendered, source=source, force=args.force)
             for path in written:
