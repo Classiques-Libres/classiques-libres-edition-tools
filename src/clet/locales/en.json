@@ -139,6 +139,35 @@
         "info.file-typogrified": "typogrified {path}.",
         "info.no-change": "no file needed typography changes."
     },
+    "clet.commands.interactive_replace": {
+        "description.short": "Search and replace with a regular expression, asking for each match.",
+        "description.long": "Search the XHTML files for a regular expression and ask, match by match, whether to replace it. Answers: y replaces this match, n keeps it, a replaces this and all remaining matches in the file, r keeps this and all remaining matches in the file, q keeps the remaining matches and quits. Each file is saved when its last decision is made.",
+        "regex.help": "regular expression to search for (Python syntax).",
+        "replace.help": "replacement template; \\1 and \\g<name> refer to groups.",
+        "targets.help": "files or directories to search; directories are searched recursively.",
+        "dot-all.help": "make . match newlines too.",
+        "ignore-case.help": "ignore case when matching.",
+        "multiline.help": "make ^ and $ match at each line.",
+        "error.target-missing": "cannot search {path}: it does not exist.",
+        "warning.no-files": "no file to search was found.",
+        "debug.file": "searching {path}.",
+        "header": "{path}: {count} matches",
+        "info.file-written": "wrote {path}: {count} replacements.",
+        "info.summary": "{count} replacements in {files} files.",
+        "warning.no-match": "no match found.",
+        "warning.interrupted": "interrupted."
+    },
+    "clet.lib.interactive_replacer": {
+        "error.regex": "invalid regular expression: {reason} (position {position}).",
+        "error.template": "invalid replacement: {reason}.",
+        "error.file-missing": "cannot read {path}: the file does not exist.",
+        "error.not-a-file": "cannot read {path}: it is not a regular file.",
+        "error.read": "cannot read {path}: {reason}.",
+        "error.invalid-utf8": "cannot read {path}: it is not valid UTF-8 (invalid byte at offset {offset}).",
+        "location": "line {line}, match {index} of {total}",
+        "prompt": "[y] yes, [n] no, [a] all, [r] reject rest, [q] save and quit? ",
+        "invalid-answer": "please answer y, n, a, r or q."
+    },
     "clet.lib.batch": {
         "warning.unsupported": "skipping {path}: it is not a supported file type.",
         "warning.rewritten": "these files were already rewritten: {paths}.",

@@ -42,6 +42,10 @@ class TypogrifyError(CletError):
     """Typographer failure while rewriting a parsed document in typogrify."""
 
 
+class InteractiveReplaceError(CletError):
+    """Bad pattern or template, unreadable file or write failure in interactive-replace."""
+
+
 def os_reason(error: OSError) -> str:
     """Returns the user-facing reason of an OS error: its `strerror`, else its full text."""
     return error.strerror or str(error)

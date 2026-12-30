@@ -140,6 +140,35 @@
         "info.file-typogrified": "{path} traité.",
         "info.no-change": "aucun fichier ne nécessitait de changement typographique."
     },
+    "clet.commands.interactive_replace": {
+        "description.short": "Recherche et remplace avec une expression régulière, en demandant pour chaque occurrence.",
+        "description.long": "Recherche une expression régulière dans les fichiers XHTML et demande, occurrence par occurrence, s'il faut la remplacer. Réponses\u00a0: y remplace cette occurrence, n la conserve, a remplace celle-ci et toutes les suivantes du fichier, r conserve celle-ci et toutes les suivantes du fichier, q conserve les suivantes et quitte. Chaque fichier est enregistré après sa dernière décision.",
+        "regex.help": "expression régulière à rechercher (syntaxe Python).",
+        "replace.help": "modèle de remplacement\u00a0; \\1 et \\g<nom> désignent des groupes.",
+        "targets.help": "fichiers ou répertoires à parcourir\u00a0; les répertoires sont parcourus récursivement.",
+        "dot-all.help": "fait correspondre . aussi aux sauts de ligne.",
+        "ignore-case.help": "ignore la casse.",
+        "multiline.help": "fait correspondre ^ et $ à chaque ligne.",
+        "error.target-missing": "impossible de parcourir {path}\u00a0: il n'existe pas.",
+        "warning.no-files": "aucun fichier à parcourir n'a été trouvé.",
+        "debug.file": "parcours de {path}.",
+        "header": "{path}\u00a0: {count} occurrences",
+        "info.file-written": "{path} écrit\u00a0: {count} remplacements.",
+        "info.summary": "{count} remplacements dans {files} fichiers.",
+        "warning.no-match": "aucune occurrence trouvée.",
+        "warning.interrupted": "interrompu."
+    },
+    "clet.lib.interactive_replacer": {
+        "error.regex": "expression régulière invalide\u00a0: {reason} (position {position}).",
+        "error.template": "remplacement invalide\u00a0: {reason}.",
+        "error.file-missing": "impossible de lire {path}\u00a0: le fichier n'existe pas.",
+        "error.not-a-file": "impossible de lire {path}\u00a0: ce n'est pas un fichier ordinaire.",
+        "error.read": "impossible de lire {path}\u00a0: {reason}.",
+        "error.invalid-utf8": "impossible de lire {path}\u00a0: ce n'est pas de l'UTF-8 valide (octet invalide au décalage {offset}).",
+        "location": "ligne {line}, occurrence {index} sur {total}",
+        "prompt": "[y] oui, [n] non, [a] tout, [r] rejeter le reste, [q] enregistrer et quitter\u00a0? ",
+        "invalid-answer": "répondez y, n, a, r ou q."
+    },
     "clet.lib.batch": {
         "warning.unsupported": "{path} ignoré\u00a0: ce type de fichier n'est pas pris en charge.",
         "warning.rewritten": "ces fichiers ont déjà été réécrits\u00a0: {paths}.",
