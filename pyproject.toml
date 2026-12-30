@@ -77,6 +77,7 @@ extend-select = [
   "D", # pydocstyle
   "N", # PEP8 Naming
   "PERF", # Perflint
+  "T20", # flake8-print - Report through logging, not print
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -92,6 +93,8 @@ pythonVersion = "3.13"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
+# "src" is pyright's implicit default; "tests" resolves `from helpers import ...` (pytest puts tests/ on sys.path)
+extraPaths = ["src", "tests"]
 
 [tool.coverage.run]
 source = ["src"]

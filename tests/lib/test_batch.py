@@ -1,0 +1,79 @@
+# Copyright (C) 2026 Classiques Libres.
+# This file is part of the Classiques Libres Toolbox project.
+# https://github.com/Classiques-Libres/classiques-libres-edition-tools
+# SPDX-License-Identifier: GPL-3.0-only
+"""Tests for clet.lib.batch (discovery report, ordered replacement)."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import pytest
+from helpers import make, records
+
+from clet.errors import ReportedError
+from clet.lib.batch import discover_or_report, replace_all
+
+XHTML = frozenset({".xhtml"})
+MESSAGES = {"missing": "missing {path}", "no_files": "nothing"}
+
+
+def test_discover_or_report_missing_raises(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """Every missing target is logged as an error, then ReportedError is raised."""
+    a, b = tmp_path / "a", tmp_path / "b"
+    with pytest.raises(ReportedError):
+        discover_or_report([a, b], XHTML, **MESSAGES)
+    assert records(caplog, logging.ERROR) == [f"missing {a}", f"missing {b}"]
+
+
+def test_discover_or_report_skipped_and_none(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """A skipped target gives one warning; no file left gives the no-files warning and None."""
+    note = make(tmp_path, "note.txt", "x")
+    assert discover_or_report([note], XHTML, **MESSAGES) is None
+    warnings = records(caplog, logging.WARNING)
+    assert len(warnings) == 2
+    assert str(note) in warnings[0]
+    assert warnings[1] == "nothing"
+
+
+def test_discover_or_report_files(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """Found files are returned sorted, without any log."""
+    b, a = make(tmp_path, "b.xhtml", ""), make(tmp_path, "a.xhtml", "")
+    assert discover_or_report([tmp_path], XHTML, **MESSAGES) == [a.resolve(), b.resolve()]
+    assert not caplog.records
+
+
+def test_replace_all_writes_in_order(tmp_path: Path) -> None:
+    """Every file gets its new content; the written files are returned in order."""
+    a, b = make(tmp_path, "a.xhtml", "old"), make(tmp_path, "b.xhtml", "old")
+    assert replace_all([(b, b"B"), (a, b"A")]) == [b, a]
+    assert (a.read_bytes(), b.read_bytes()) == (b"A", b"B")
+    assert replace_all([]) == []
+
+
+@pytest.mark.parametrize("fail_at", [0, 1])
+def test_replace_all_failure_reports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, fail_at: int
+) -> None:
+    """A failed write logs the error and what was already rewritten, stops, and raises ReportedError."""
+    paths = [make(tmp_path, f"{n}.xhtml", "old") for n in "abc"]
+    real = Path.replace
+    calls: list[int] = []
+
+    def replace(self: Path, target: Path) -> Path:
+        calls.append(1)
+        if len(calls) > fail_at:
+            raise OSError(28, "No space left on device")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", replace)
+    with pytest.raises(ReportedError):
+        replace_all([(p, b"new") for p in paths])
+    errors = records(caplog, logging.ERROR)
+    assert len(errors) == 1
+    assert str(paths[fail_at]) in errors[0]
+    warnings = records(caplog, logging.WARNING)
+    assert len(warnings) == 1
+    assert (str(paths[0]) in warnings[0]) == (fail_at == 1)
+    assert [p.read_bytes() for p in paths[fail_at:]] == [b"old"] * (3 - fail_at)

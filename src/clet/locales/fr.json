@@ -7,6 +7,7 @@
         "verbose.help": "augmente la verbosité de l'outil.",
         "quiet.help": "réduit la verbosité de l'outil.",
         "log-file.help": "écrit aussi les journaux dans le fichier donné.",
+        "log-file.error": "--log-file : impossible d'ouvrir le fichier de journal ({error})",
         "epilog": "Pour plus de détails, réferez-vous aux pages project: https://github.com/Classiques-Libres/classiques-libres-edition-tools",
         "version": "CLI des Outils d'Edition Classiques Libres {version}"
     },
@@ -77,10 +78,6 @@
         "error.write-failed": "impossible d'écrire {path} : {reason}."
     },
     "clet.lib.chapter_splitter": {
-        "error.file-missing": "impossible de lire {path} : le fichier n'existe pas.",
-        "error.not-a-file": "impossible de lire {path} : ce n'est pas un fichier ordinaire.",
-        "error.unreadable": "impossible de lire {path} : {reason}.",
-        "error.not-utf8": "impossible de lire {path} : le fichier n'est pas en UTF-8 valide.",
         "error.empty-chapter": "le chapitre qui se termine au marqueur de découpage de la ligne {line} est vide.",
         "error.empty-text": "il n'y a aucun texte à découper : le fichier est vide ou ne contient que des espaces.",
         "error.number-out-of-range": "le numéro de chapitre {number} est hors de la plage 1 à 3999.",
@@ -116,6 +113,10 @@
         "error.language-invalid": "valeur de --language invalide\u00a0: {value!r} (une balise de langue comme fr ou en-GB est attendue).",
         "error.language-required": "impossible de déterminer la langue du fichier source\u00a0: utilisez --language.",
         "error.no-content": "il n'y a aucun contenu à découper dans {path}.",
+        "error.file-missing": "impossible de lire {path} : le fichier n'existe pas.",
+        "error.not-a-file": "impossible de lire {path} : ce n'est pas un fichier ordinaire.",
+        "error.read": "impossible de lire {path} : {reason}.",
+        "error.invalid-utf8": "impossible de lire {path} : le fichier n'est pas en UTF-8 valide.",
         "warning.no-marker": "aucun marqueur <!--clet:file-split--> trouvé dans {path}\u00a0: un seul chapitre est écrit.",
         "info.written": "{path} écrit."
     },
@@ -124,11 +125,8 @@
         "description.long": "Nettoie et normalise les fichiers XHTML, SVG, CSS et OPF\u00a0: indentation, fins de ligne et normalisation des caractères uniformes. Les fichiers ne sont réécrits que si tous ont été nettoyés avec succès.",
         "targets.help": "fichiers ou répertoires à nettoyer\u00a0; les répertoires sont parcourus récursivement.",
         "error.target-missing": "impossible de nettoyer {path}\u00a0: il n'existe pas.",
-        "warning.unsupported": "{path} ignoré\u00a0: ce type de fichier n'est pas pris en charge.",
         "warning.no-files": "aucun fichier à nettoyer n'a été trouvé.",
         "debug.file": "nettoyage de {path}.",
-        "warning.rewritten": "ces fichiers ont déjà été réécrits\u00a0: {paths}.",
-        "warning.none-rewritten": "aucun fichier n'a été réécrit.",
         "info.file-cleaned": "{path} nettoyé."
     },
     "clet.commands.typogrify": {
@@ -137,22 +135,30 @@
         "targets.help": "fichiers ou répertoires à traiter\u00a0; les répertoires sont parcourus récursivement.",
         "no-quotes.help": "ne convertit pas les guillemets droits en guillemets typographiques.",
         "error.target-missing": "impossible de traiter {path}\u00a0: il n'existe pas.",
-        "warning.unsupported": "{path} ignoré\u00a0: ce type de fichier n'est pas pris en charge.",
         "warning.no-files": "aucun fichier à traiter n'a été trouvé.",
         "debug.file": "traitement typographique de {path}.",
-        "warning.rewritten": "ces fichiers ont déjà été réécrits\u00a0: {paths}.",
-        "warning.none-rewritten": "aucun fichier n'a été réécrit.",
         "info.file-typogrified": "{path} traité.",
         "info.no-change": "aucun fichier ne nécessitait de changement typographique."
     },
-    "clet.lib.cleaner": {
+    "clet.lib.batch": {
+        "warning.unsupported": "{path} ignoré\u00a0: ce type de fichier n'est pas pris en charge.",
+        "warning.rewritten": "ces fichiers ont déjà été réécrits\u00a0: {paths}.",
+        "warning.none-rewritten": "aucun fichier n'a été réécrit."
+    },
+    "clet.lib.files": {
+        "error.file-missing": "impossible de lire {path}\u00a0: le fichier n'existe pas.",
+        "error.not-a-file": "impossible de lire {path}\u00a0: ce n'est pas un fichier ordinaire.",
         "error.read": "impossible de lire {path}\u00a0: {reason}.",
         "error.invalid-utf8": "impossible de lire {path}\u00a0: le fichier n'est pas en UTF-8 valide (octet invalide au décalage {offset}).",
+        "error.write": "impossible d'écrire {path}\u00a0: {reason}."
+    },
+    "clet.lib.markup": {
         "error.parse": "impossible d'analyser {path}\u00a0: ligne {line}\u00a0: {reason}.",
         "error.entity": "impossible de nettoyer {path}\u00a0: il contient l'entité non définie {entity}.",
-        "error.duplicate-attribute": "impossible de nettoyer {path}\u00a0: ligne {line}\u00a0: attribut {name} en double une fois mis en minuscules.",
-        "error.svg-style": "impossible de mettre en forme l'élément style de {path}\u00a0: ligne {line}\u00a0: {reason}.",
-        "error.write": "impossible d'écrire {path}\u00a0: {reason}."
+        "error.duplicate-attribute": "impossible de nettoyer {path}\u00a0: ligne {line}\u00a0: attribut {name} en double une fois mis en minuscules."
+    },
+    "clet.lib.markup_writer": {
+        "error.svg-style": "impossible de mettre en forme l'élément style de {path}\u00a0: ligne {line}\u00a0: {reason}."
     },
     "clet.lib.css_formatter": {
         "error.css": "CSS invalide dans {path}\u00a0: ligne {line}\u00a0: {reason}.",

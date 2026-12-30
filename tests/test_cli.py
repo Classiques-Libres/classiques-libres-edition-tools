@@ -6,24 +6,18 @@
 
 import contextlib
 import logging
-import sys
 from pathlib import Path
 
 import pytest
+from helpers import locale_table, run_main
 
-from clet import cli
-
-
-def run_main(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:
-    """Run ``cli.main()`` with the given command-line arguments."""
-    monkeypatch.setattr(sys, "argv", ["clet", *args])
-    cli.main()
+from clet import i18n
 
 
 def test_cli_version(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """Test that the CLI version command returns the correct version string."""
     with pytest.raises(SystemExit) as e:
-        run_main(monkeypatch, "-V")
+        run_main(monkeypatch, ["-V"])
     out, err = capsys.readouterr()
     assert out.strip().startswith("Classiques Libres Edition Tools CLI")
     assert err.strip() == ""
@@ -34,7 +28,7 @@ def test_cli_version(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixt
 def test_cli_help(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """Test that the CLI help command returns the correct help string."""
     with pytest.raises(SystemExit) as e:
-        run_main(monkeypatch, "-h")
+        run_main(monkeypatch, ["-h"])
     out, err = capsys.readouterr()
     assert out.strip().startswith("usage:")
     assert "clet [-h] [-V] [-v | -q]" in out.strip()
@@ -46,7 +40,7 @@ def test_cli_help(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
 def test_call_subcommand(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """Test that the CLI subcommand call works correctly."""
     with pytest.raises(SystemExit) as e:
-        run_main(monkeypatch, "create-draft", "-h")
+        run_main(monkeypatch, ["create-draft", "-h"])
     out, err = capsys.readouterr()
     assert out.strip().startswith("usage:")
     assert "clet create-draft [-h]" in out.strip()
@@ -58,7 +52,7 @@ def test_call_subcommand(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Capture
 def test_cli_invalid_flag(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """Test that the CLI help command returns the correct help string."""
     with pytest.raises(SystemExit) as e:
-        run_main(monkeypatch, "-x")
+        run_main(monkeypatch, ["-x"])
     out, err = capsys.readouterr()
     assert out.strip() == ""
     assert err.strip().startswith("usage:")
@@ -71,18 +65,27 @@ def test_log_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Test that `--log-file` writes the logs of the run to the file."""
     log_file = tmp_path / "clet.log"
     with contextlib.suppress(SystemExit):  # No command: prints help and exits or returns
-        run_main(monkeypatch, "-v", "--log-file", str(log_file))
+        run_main(monkeypatch, ["-v", "--log-file", str(log_file)])
     for handler in logging.getLogger().handlers:
         handler.flush()
     assert "No Command called" in log_file.read_text(encoding="utf-8")
 
 
-def test_log_file_bad_path(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
-    """Test that an unwritable `--log-file` is a usage error (exit 2)."""
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_log_file_bad_path(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path, lang: str
+) -> None:
+    """Test that an unwritable `--log-file` is a usage error (exit 2) worded in the user's locale."""
+    monkeypatch.setattr(i18n, "system_language", lambda: lang)
     with pytest.raises(SystemExit) as e:
-        run_main(monkeypatch, "--log-file", str(tmp_path / "missing-dir" / "clet.log"))
+        run_main(monkeypatch, ["--log-file", str(tmp_path / "missing-dir" / "clet.log")])
     assert e.value.code == 2
-    assert "--log-file" in capsys.readouterr().err
+    template: str = locale_table(lang)["clet.cli"]["log-file.error"]
+    prefix, suffix = template.split("{error}")
+    err = capsys.readouterr().err
+    assert prefix in err
+    assert "clet.log" in err
+    assert suffix in err
 
 
 @pytest.mark.parametrize(
@@ -93,5 +96,5 @@ def test_log_file_bad_path(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Captu
 def test_log_level(monkeypatch: pytest.MonkeyPatch, flag: str, level: int) -> None:
     """Test that the CLI `-v` and `-q` flags works correctly."""
     with contextlib.suppress(SystemExit):  # Help (-h or no args) exits; the level is set before
-        run_main(monkeypatch, flag)
+        run_main(monkeypatch, [flag])
     assert logging.getLogger().level == level

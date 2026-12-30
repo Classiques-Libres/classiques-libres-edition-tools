@@ -4,64 +4,84 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """I18n Translation Class."""
 
+import functools
 import importlib.resources
 import json
 import locale
+from collections.abc import Callable
 from typing import Any
 
-DEFAULT_LOCAL: str = "en"
+DEFAULT_LOCALE: str = "en"
 LOCALES_PACKAGE: str = "clet.locales"
-TRANSLATION_TABLES: dict[str, dict[str, Any]] = {}
 MISSING_TRANSLATION: str = "/!\\ Missing Translation"
+
+
+@functools.cache
+def translation_table(lang: str) -> dict[str, Any]:
+    """Load the JSON translation table of ``lang`` (a resolved language, see ``_resolve``), once."""
+    with importlib.resources.open_text(LOCALES_PACKAGE, f"{lang}.json") as file:
+        return json.load(file)
+
+
+def _resolve(lang: str) -> str:
+    """Return ``lang`` if a locale file exists for it, else the default locale."""
+    return lang if importlib.resources.is_resource(LOCALES_PACKAGE, f"{lang}.json") else DEFAULT_LOCALE
+
+
+@functools.cache
+def system_language() -> str:
+    """Return the resolved language of the system locale, read once on the first lookup.
+
+    Tests pin the language by monkeypatching this module attribute (lookups read it at call time).
+    """
+    language = locale.getlocale()[0]
+    return _resolve(language[:2] if language else DEFAULT_LOCALE)
 
 
 class I18n:
     """I18n Translation Class."""
 
-    _lang: str | None = None
-    _ns: str | None = None
-
     def __init__(self, ns: str | None, lang: str | None):
-        """Constructor."""
+        """Fix the namespace and language; nothing is resolved or loaded before the first lookup.
+
+        Args:
+            ns: Default namespace (top-level section of the locale file), or None for top-level keys.
+            lang: Language code, or None for the system locale.
+        """
         self._ns = ns
-        self._lang = self._getlocale(lang)
-        self._gettranslationtable(self._lang)
-
-    def _getsystemlocale(self) -> str:
-        """Gets the 2 letter language code from the system, or use default."""
-        language = locale.getlocale()[0]
-        return language[:2] if language else DEFAULT_LOCAL
-
-    def _getlocale(self, lang: str | None = None) -> str:
-        """Gets the 2 letter country code that will be used."""
-        if lang is None:
-            lang = self._lang if self._lang is not None else self._getsystemlocale()
-        if lang in TRANSLATION_TABLES:
-            return lang
-        if importlib.resources.is_resource(LOCALES_PACKAGE, f"{lang}.json"):
-            return lang
-        return DEFAULT_LOCAL
-
-    def _gettranslationtable(self, lang: str | None = None) -> dict[str, Any]:
-        """Get JSON translation table."""
-        if lang is None:
-            lang = self._lang if self._lang is not None else self._getsystemlocale()
-        if lang in TRANSLATION_TABLES:
-            return TRANSLATION_TABLES[lang]
-        if not importlib.resources.is_resource(LOCALES_PACKAGE, f"{lang}.json"):
-            lang = DEFAULT_LOCAL
-        with importlib.resources.open_text(LOCALES_PACKAGE, f"{lang}.json") as file:
-            TRANSLATION_TABLES[lang] = json.load(file)
-            return TRANSLATION_TABLES[lang]
+        self._lang = lang
 
     def gettranslation(self, key: str, ns: str | None = None, lang: str | None = None) -> str:
-        """Get translation, falling back to the default locale, then a marker."""
+        """Get translation, falling back to the default locale, then a marker.
+
+        Args:
+            key: Translation key.
+            ns: Namespace for this call only; defaults to the constructor one.
+            lang: Language for this call only; defaults to the constructor one.
+
+        Returns:
+            The translated text, or ``MISSING_TRANSLATION``.
+        """
         ns = self._ns if ns is None else ns
+        lang = self._lang if lang is None else lang
+        first = system_language() if lang is None else _resolve(lang)
         # The default locale is only loaded when the first lookup misses.
-        for candidate in (lang, DEFAULT_LOCAL):
+        for candidate in (first, DEFAULT_LOCALE):
             try:
-                table = self._gettranslationtable(candidate)
+                table = translation_table(candidate)
                 return table[key] if ns is None else table[ns][key]
             except KeyError:
                 pass
         return MISSING_TRANSLATION
+
+
+def translator(ns: str | None) -> Callable[..., str]:
+    """Return the ``_`` lookup of a module: ``gettranslation`` bound to ``ns`` and the system language.
+
+    Args:
+        ns: Default namespace, usually the module's ``__name__``; None for top-level keys.
+
+    Returns:
+        A ``(key, ns=None, lang=None) -> str`` callable, see ``I18n.gettranslation``.
+    """
+    return I18n(ns, None).gettranslation

@@ -106,6 +106,7 @@ def test_spaces(source: str, expected: str) -> None:
         ("pommes, etc...", "pommes, etc."),
         ("pommes, etc…", "pommes, etc."),
         ("pommes, etc. …", "pommes, etc."),
+        ("pommes, etc. ...", "pommes, etc."),
         ("pommes, etc....", "pommes, etc."),
         ("pommes, etc.", "pommes, etc."),
         ("etcetera...", "etcetera…"),
@@ -160,6 +161,8 @@ def test_no_quotes_flag() -> None:
         # existing en dash counts as incise
         ("Il dit – oui – puis", f"Il dit –{B}oui{B}– puis", False),
         ("Il dit – oui –", f"Il dit –{B}oui{B}–", False),
+        # an en dash after « is an incise, as the NNBSP added after « makes it one on a second pass
+        ("«–;mot--mot", f"«{N}–;mot{B}– mot", False),
         # other dashes unchanged
         ("porte-monnaie dix-sept 1-2", "porte-monnaie dix-sept 1-2", False),
         ("1914–1918", "1914–1918", False),

@@ -9,16 +9,16 @@ from __future__ import annotations
 import logging
 import shutil
 import tempfile
-from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from clet.errors import CletError, ReportedError
-from clet.i18n import I18n
+from clet.errors import CletError, ReportedError, os_reason
+from clet.i18n import translator
 from clet.lib import templates
-from clet.lib.importers.importer_registry import QualifiedSource, import_source
+from clet.lib.importers.importer_registry import import_source
 from clet.lib.slug import author_slug, slugify
 from clet.lib.strings import load_strings
+from clet.lib.templates import BookMetadata
 from clet.lib.xml_io import XHTML_NS, write_xml
 
 if TYPE_CHECKING:
@@ -26,10 +26,8 @@ if TYPE_CHECKING:
     from clet.lib.xml_io import Element
 
 logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
-_TEMPLATES = resources.files("clet") / "data" / "templates"
 _MIMETYPE = b"application/epub+zip"
 
 
@@ -51,6 +49,38 @@ def build_draft(request: DraftRequest) -> Path:
         ReportedError: If author or title is still missing after the import (already logged).
         CletError: If the project exists without ``force`` or any file operation fails.
     """
+    book, body = _resolve_metadata(request)
+    output_dir = request.output_dir
+    project_dir = output_dir / f"{author_slug(book.authors)}_{slugify(book.title)}"
+    exists = project_dir.exists() or project_dir.is_symlink()
+    if exists and not request.force:
+        raise CletError(_("error.exists").format(path=project_dir))
+
+    try:
+        tmp = Path(tempfile.mkdtemp(prefix=".clet-", dir=output_dir))
+    except OSError as e:
+        raise CletError(_("error.output-dir").format(path=e.filename or output_dir, reason=os_reason(e))) from e
+    try:
+        try:
+            _write_tree(tmp, book, body)
+        except OSError as e:
+            raise CletError(_("error.write-failed").format(path=e.filename or tmp, reason=os_reason(e))) from e
+        _move_into_place(tmp, project_dir, exists=exists)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    return project_dir
+
+
+def _resolve_metadata(request: DraftRequest) -> tuple[BookMetadata, list[Element]]:
+    """Import the source (if any) and complete the request metadata with it.
+
+    Returns:
+        The book metadata and the imported body elements (empty without a source).
+
+    Raises:
+        ReportedError: If author or title is still missing after the import (already logged).
+    """
     source = request.source
     authors = request.authors
     title = request.title
@@ -70,26 +100,17 @@ def build_draft(request: DraftRequest) -> Path:
         missing = True
     if missing or title is None:
         raise ReportedError(_("error.missing-after-import-summary"))
-    output_dir = request.output_dir
-    project_dir = output_dir / f"{author_slug(authors)}_{slugify(title)}"
-    exists = project_dir.exists() or project_dir.is_symlink()
-    if exists and not request.force:
-        raise CletError(_("error.exists").format(path=project_dir))
-
-    try:
-        tmp = Path(tempfile.mkdtemp(prefix=".clet-", dir=output_dir))
-    except OSError as e:
-        raise CletError(_("error.output-dir").format(path=e.filename or output_dir, reason=e.strerror or e)) from e
-    try:
-        try:
-            _write_tree(tmp, request, authors, title, source, body)
-        except OSError as e:
-            raise CletError(_("error.write-failed").format(path=e.filename or tmp, reason=e.strerror or e)) from e
-        _move_into_place(tmp, project_dir, exists=exists)
-    except BaseException:
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise
-    return project_dir
+    book = BookMetadata(
+        authors=authors,
+        title=title,
+        language=request.language,
+        translator=request.translator,
+        illustrator=request.illustrator,
+        email=request.email,
+        license_=request.license_,
+        source=source,
+    )
+    return book, body
 
 
 def _move_into_place(tmp: Path, project_dir: Path, *, exists: bool) -> None:
@@ -110,16 +131,9 @@ def _move_into_place(tmp: Path, project_dir: Path, *, exists: bool) -> None:
         old.unlink(missing_ok=True)
 
 
-def _write_tree(
-    root: Path,
-    request: DraftRequest,
-    authors: tuple[str, ...],
-    title: str,
-    source: QualifiedSource | None,
-    body: list[Element],
-) -> None:
+def _write_tree(root: Path, book: BookMetadata, body: list[Element]) -> None:
     """Write the whole project skeleton under ``root``."""
-    lang = request.language
+    lang = book.language
     strings = load_strings(lang)
     epub = root / "src" / "epub"
     for d in (epub / "css", epub / "images", epub / "text", root / "src" / "META-INF"):
@@ -127,50 +141,22 @@ def _write_tree(
 
     (root / "src" / "mimetype").write_bytes(_MIMETYPE)
     for name, dest in (("core.css", epub / "css"), ("logo.svg", epub / "images")):
-        (dest / name).write_bytes((_TEMPLATES / name).read_bytes())
+        (dest / name).write_bytes((templates.TEMPLATES_DIR / name).read_bytes())
     write_xml(
         root / "src" / "META-INF" / "container.xml",
         templates.fill_template("container.xml", {}, strings, lang),
     )
 
-    joined = ", ".join(authors)
-    common = {"TITLE": title, "AUTHOR": joined}
-    people = {"TRANSLATOR": request.translator, "ILLUSTRATOR": request.illustrator}
-    write_xml(
-        epub / "content.opf",
-        templates.fill_content_opf(
-            authors=authors,
-            title=title,
-            license_=request.license_,
-            source=source,
-            strings=strings,
-            language_tag=lang,
-            translator=request.translator,
-            illustrator=request.illustrator,
-        ),
-    )
+    common = {"TITLE": book.title, "AUTHOR": ", ".join(book.authors)}
+    people = {"TRANSLATOR": book.translator, "ILLUSTRATOR": book.illustrator}
+    write_xml(epub / "content.opf", templates.fill_content_opf(book, strings))
     write_xml(epub / "toc.xhtml", templates.fill_template("toc.xhtml", common, strings, lang))
     text = epub / "text"
     write_xml(text / "titlepage.xhtml", templates.fill_template("titlepage.xhtml", common | people, strings, lang))
-    write_xml(
-        text / "colophon.xhtml",
-        templates.fill_colophon(
-            title=title,
-            authors=authors,
-            email=request.email,
-            translator=request.translator,
-            illustrator=request.illustrator,
-            source=source,
-            strings=strings,
-            language_tag=lang,
-        ),
-    )
+    write_xml(text / "colophon.xhtml", templates.fill_colophon(book, strings))
     write_xml(text / "imprint.xhtml", templates.fill_template("imprint.xhtml", {}, strings, lang))
-    write_xml(
-        text / "uncopyright.xhtml",
-        templates.fill_uncopyright(license_=request.license_, source=source, strings=strings, language_tag=lang),
-    )
-    body_root = templates.fill_template("body.xhtml", {"TITLE": title}, strings, lang)
+    write_xml(text / "uncopyright.xhtml", templates.fill_uncopyright(book, strings))
+    body_root = templates.fill_template("body.xhtml", {"TITLE": book.title}, strings, lang)
     if body:
         section = body_root.find(f".//{{{XHTML_NS}}}section")
         if section is not None:

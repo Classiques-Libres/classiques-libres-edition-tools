@@ -14,16 +14,15 @@ import lxml.html
 from lxml import etree
 
 from clet.errors import ImporterError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.lib.typography.typography_registry import apply_typography
-from clet.lib.xml_io import XHTML_NS
+from clet.lib.xml_io import XHTML_NS, is_element
 
 if TYPE_CHECKING:
     from clet.lib.xml_io import Element
 
 logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 ALLOWED_ATTRIBUTES = frozenset({"id", "class", "href", "title", "lang", "colspan", "rowspan"})
 _DROPPED = frozenset({"script", "style", "img", "iframe"})
@@ -141,8 +140,8 @@ def _convert(src: Element, dst: Element, language_tag: str, *, literal: bool) ->
     images = 0
     _append_text(dst, typo(src.text))
     for child in src:
-        tag = child.tag
-        if isinstance(tag, str):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if is_element(child):
+            tag = child.tag
             if tag in _DROPPED or tag in _FORM:
                 images += tag == "img"
             else:

@@ -2,14 +2,11 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Classiques Libres CLI Commands."""
+"""Classiques Libres CLI Commands.
 
-from collections.abc import Iterator
-from pathlib import Path
+Importing the package imports every module in it, which registers all commands in the registry.
+"""
 
-# Build list of all Modules (.py files) in this package.
-# Importing the package will register all commands in the registry.
-modules: Iterator[Path] = Path(__file__).parent.glob("*.py")
-__all__ = [  # pyright: ignore[reportUnsupportedDunderAll]
-    f.name[:-3] for f in modules if f.is_file() and not f.name.endswith("__init__.py")
-]
+from clet.plugins import import_submodules
+
+import_submodules(__name__, lambda _name: True)

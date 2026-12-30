@@ -18,16 +18,15 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from clet.errors import CleanError
-from clet.i18n import I18n
+from clet.i18n import translator
+from clet.lib.xml_io import XML_WHITESPACE
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
-_XML_WS = " \t\r\n"
 # Characters that need individual handling; everything else is copied as plain text.
 _SPECIAL = re.compile(r"[/\"'\\()\[\]{};uU]")
 
@@ -128,7 +127,7 @@ def parse_css(text: str, *, path: Path | str = "") -> list[Item]:
         return CleanError(_("error.css").format(path=path, line=at, reason=_(reason)))
 
     def flush() -> None:
-        statement = "".join(buf).strip(_XML_WS)
+        statement = "".join(buf).strip(XML_WHITESPACE)
         buf.clear()
         if statement:
             items.append(Statement(statement))
@@ -152,7 +151,7 @@ def parse_css(text: str, *, path: Path | str = "") -> list[Item]:
             close = text.find("*/", i + 2)
             if close < 0:
                 raise fail("reason.unterminated-comment", line)
-            if "".join(buf).strip(_XML_WS):
+            if "".join(buf).strip(XML_WHITESPACE):
                 buf.append(text[i : close + 2])
             else:
                 buf.clear()
@@ -173,7 +172,7 @@ def parse_css(text: str, *, path: Path | str = "") -> list[Item]:
         elif char in "uU":
             if text[i : i + 4].lower() == "url(" and (i == 0 or not _is_name_char(text[i - 1])):
                 k = i + 4
-                while k < n and text[k] in _XML_WS:
+                while k < n and text[k] in XML_WHITESPACE:
                     k += 1
                 if k < n and text[k] in "\"'":
                     # Quoted argument: the string and ")" are handled by the main loop.
@@ -201,7 +200,7 @@ def parse_css(text: str, *, path: Path | str = "") -> list[Item]:
             elif depth > 0:
                 buf.append(char)
             elif char == "{":
-                prelude = "".join(buf).strip(_XML_WS)
+                prelude = "".join(buf).strip(XML_WHITESPACE)
                 buf.clear()
                 open_rules.append((items, prelude, line))
                 items = []
@@ -235,7 +234,7 @@ _IMPORTANT = re.compile(r"[ \t\r\n]*![ \t\r\n]*important$", re.IGNORECASE)
 
 def _collapse(text: str) -> str:
     """Replace XML whitespace runs by one space outside atomic text, then strip both ends."""
-    return _ATOM.sub(lambda m: " " if m[0][0] in _XML_WS else m[0], text).strip(_XML_WS)
+    return _ATOM.sub(lambda m: " " if m[0][0] in XML_WHITESPACE else m[0], text).strip(XML_WHITESPACE)
 
 
 def _top_level(text: str, char: str) -> list[int]:
@@ -274,20 +273,18 @@ def _block(items: list[Item], depth: int) -> list[str]:
     indent = "\t" * depth
     lines: list[str] = []
     comments: list[str] = []
-    previous_declaration = False  # None-equivalent when no group yet is tracked by `started`
-    started = False
+    previous: bool | None = None  # None: nothing emitted yet; else whether the previous group was a declaration
 
     def add_group(group: list[str], is_declaration: bool) -> None:
-        nonlocal previous_declaration, started
-        if started and not (previous_declaration and is_declaration):
+        nonlocal previous
+        if previous is not None and not (previous and is_declaration):
             lines.append("")
         lines.extend(group)
-        previous_declaration = is_declaration
-        started = True
+        previous = is_declaration
 
     for item in items:
         if isinstance(item, Comment):
-            comments.append(f"{indent}/* {item.text.strip(_XML_WS)} */")
+            comments.append(f"{indent}/* {item.text.strip(XML_WHITESPACE)} */")
             continue
         if isinstance(item, Statement):
             body = [_declaration(item.text, indent)]

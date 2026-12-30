@@ -18,11 +18,12 @@ from clet.lib.typography.typography_registry import register_typography
 
 _NBSP = "\u00a0"
 _NNBSP = "\u202f"
-_SR = r"[ \t\r\n\u00a0\u202f\u2009]+"  # Space_Run
+_SPACE = r" \t\r\n\u00a0\u202f\u2009"  # Space_Run characters (regex class body)
+_SR = f"[{_SPACE}]+"  # Space_Run
 _L = r"[^\W\d_]"  # letter
 _LD = r"[^\W_]"  # letter or digit
 _PRE = r"(?:[^\W_]|[»)\]…”])"  # letter, digit, ``»``, ``)``, ``]``, ``…`` or ``”``
-_NOT_SPACE = r"[^ \t\r\n\u00a0\u202f\u2009]"
+_NOT_SPACE = f"[^{_SPACE}]"
 _PUNCT = r"[.,;:!?…)»]"
 
 _ETC = re.compile(rf"(?<!{_L})etc(?:\.\.\.\.|\. …|\.\.\.|…|\.)(?!{_L})")
@@ -31,13 +32,13 @@ _STRAIGHT = re.compile('"')
 _AFTER_OPEN = re.compile(f"(?<=“){_SR}")
 _BEFORE_CLOSE = re.compile(f"{_SR}(?=”)")
 _APOSTROPHE = re.compile(rf"(?<={_L})'(?={_L})")
-_DIALOGUE = re.compile(r"(?<![^\x01])([ \t\r\n\u00a0\u202f\u2009]*)(?:---|--|-(?!\d)|[\u2013—―])(?:" + _SR + ")?")
+_DIALOGUE = re.compile(rf"(?<![^\x01])([{_SPACE}]*)(?:---|--|-(?!\d)|[\u2013—―])(?:{_SR})?")
 _INCISE = re.compile(
     rf"(?:{_SR}|(?<={_L})|(?<=«))(?:---|--)(?:{_SR}|(?={_L})|(?=[.,;:!?…)»\x00\x01])|\Z)"
     rf"|(?:{_SR}|(?<=«))-(?:{_SR}|(?=»))"
-    rf"|{_SR}\u2013(?:{_SR}|(?=[.,;:!?…)»\x00\x01])|\Z)"
+    rf"|(?:{_SR}|(?<=«))\u2013(?:{_SR}|(?=[.,;:!?…)»\x00\x01])|\Z)"
 )
-_CLOSING_AHEAD = re.compile(rf"[ \t\r\n\u00a0\u202f\u2009]*(?:{_PUNCT}|\Z)")
+_CLOSING_AHEAD = re.compile(rf"[{_SPACE}]*(?:{_PUNCT}|\Z)")
 _ORD_RE = re.compile(rf"(?<!{_LD})(\d+)(?:ère|ere|re)(?!{_L})")
 _ORD_ER = re.compile(rf"(?<!{_LD})(\d+)er(?!{_L})")
 _ORD_IER = re.compile(rf"(?<!{_LD})Ier(?!{_LD})")
@@ -160,8 +161,10 @@ def typogrify(text: TrackedText, *, quotes: bool = True, elements: bool = True, 
     Returns:
         True when the straight double quotes are odd in number (and were left unchanged).
     """
-    text.sub(_ETC, "etc.")
+    # Ellipsis first: it can create the ``etc. …`` that _ETC collapses (``etc. ...``), so the
+    # reverse order is not idempotent.
     text.sub(_ELLIPSIS, "…")
+    text.sub(_ETC, "etc.")
     odd = quotes and text.count('"') % 2 == 1
     if quotes and not odd:
         nested = _nested_quotes(text)

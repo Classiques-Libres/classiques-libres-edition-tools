@@ -7,6 +7,7 @@
         "verbose.help": "increase output verbosity.",
         "quiet.help": "decrease output verbosity.",
         "log-file.help": "also write the logs to the given file.",
+        "log-file.error": "--log-file: {error}",
         "epilog": "For more details, refer to the project page: https://github.com/Classiques-Libres/classiques-libres-edition-tools",
         "version": "Classiques Libres Edition Tools CLI {version}"
     },
@@ -76,10 +77,6 @@
         "error.write-failed": "cannot write {path}: {reason}."
     },
     "clet.lib.chapter_splitter": {
-        "error.file-missing": "cannot read {path}: the file does not exist.",
-        "error.not-a-file": "cannot read {path}: it is not a regular file.",
-        "error.unreadable": "cannot read {path}: {reason}.",
-        "error.not-utf8": "cannot read {path}: it is not valid UTF-8.",
         "error.empty-chapter": "the chapter ending at the split marker on line {line} is empty.",
         "error.empty-text": "there is no text to split: the file is empty or contains only whitespace.",
         "error.number-out-of-range": "chapter number {number} is outside the range 1 to 3999.",
@@ -115,6 +112,10 @@
         "error.language-invalid": "invalid --language value: {value!r} (expected a language tag such as fr or en-GB).",
         "error.language-required": "cannot determine the language of the source file: use --language.",
         "error.no-content": "there is no content to split in {path}.",
+        "error.file-missing": "cannot read {path}: the file does not exist.",
+        "error.not-a-file": "cannot read {path}: it is not a regular file.",
+        "error.read": "cannot read {path}: {reason}.",
+        "error.invalid-utf8": "cannot read {path}: it is not valid UTF-8.",
         "warning.no-marker": "no <!--clet:file-split--> marker found in {path}: writing a single chapter.",
         "info.written": "wrote {path}."
     },
@@ -123,11 +124,8 @@
         "description.long": "Clean and normalize XHTML, SVG, CSS and OPF files: consistent indentation, line endings and character normalization. Files are rewritten only when every file was cleaned successfully.",
         "targets.help": "files or directories to clean; directories are searched recursively.",
         "error.target-missing": "cannot clean {path}: it does not exist.",
-        "warning.unsupported": "skipping {path}: it is not a supported file type.",
         "warning.no-files": "no file to clean was found.",
         "debug.file": "cleaning {path}.",
-        "warning.rewritten": "these files were already rewritten: {paths}.",
-        "warning.none-rewritten": "no file was rewritten.",
         "info.file-cleaned": "cleaned {path}."
     },
     "clet.commands.typogrify": {
@@ -136,22 +134,30 @@
         "targets.help": "files or directories to typogrify; directories are searched recursively.",
         "no-quotes.help": "do not convert straight quotes to typographic quotes.",
         "error.target-missing": "cannot typogrify {path}: it does not exist.",
-        "warning.unsupported": "skipping {path}: it is not a supported file type.",
         "warning.no-files": "no file to typogrify was found.",
         "debug.file": "typogrifying {path}.",
-        "warning.rewritten": "these files were already rewritten: {paths}.",
-        "warning.none-rewritten": "no file was rewritten.",
         "info.file-typogrified": "typogrified {path}.",
         "info.no-change": "no file needed typography changes."
     },
-    "clet.lib.cleaner": {
+    "clet.lib.batch": {
+        "warning.unsupported": "skipping {path}: it is not a supported file type.",
+        "warning.rewritten": "these files were already rewritten: {paths}.",
+        "warning.none-rewritten": "no file was rewritten."
+    },
+    "clet.lib.files": {
+        "error.file-missing": "cannot read {path}: the file does not exist.",
+        "error.not-a-file": "cannot read {path}: it is not a regular file.",
         "error.read": "cannot read {path}: {reason}.",
         "error.invalid-utf8": "cannot read {path}: it is not valid UTF-8 (invalid byte at offset {offset}).",
+        "error.write": "cannot write {path}: {reason}."
+    },
+    "clet.lib.markup": {
         "error.parse": "cannot parse {path}: line {line}: {reason}.",
         "error.entity": "cannot clean {path}: it contains the undefined entity {entity}.",
-        "error.duplicate-attribute": "cannot clean {path}: line {line}: duplicate attribute {name} once lower-cased.",
-        "error.svg-style": "cannot format the style element of {path}: line {line}: {reason}.",
-        "error.write": "cannot write {path}: {reason}."
+        "error.duplicate-attribute": "cannot clean {path}: line {line}: duplicate attribute {name} once lower-cased."
+    },
+    "clet.lib.markup_writer": {
+        "error.svg-style": "cannot format the style element of {path}: line {line}: {reason}."
     },
     "clet.lib.css_formatter": {
         "error.css": "invalid CSS in {path}: line {line}: {reason}.",

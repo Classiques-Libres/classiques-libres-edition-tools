@@ -11,7 +11,7 @@ from typing import Any, cast
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from clet.errors import ImporterError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.lib.importers import html_cleaner, http_client
 from clet.lib.importers.importer_registry import (
     ImportResult,
@@ -21,8 +21,7 @@ from clet.lib.importers.importer_registry import (
 )
 from clet.lib.licenses import LicenseRules
 
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 _API = (
     "https://{host}/w/api.php?action=parse&page={title}&prop=text&redirects=1"
@@ -48,8 +47,8 @@ def _matches(url: str) -> bool:
     host = (parts.hostname or "").lower()
     if host != "wikisource.org" and not host.endswith(".wikisource.org"):
         return False
-    title = parts.path.removeprefix("/wiki/") if parts.path.startswith("/wiki/") else ""
-    return bool(title or parse_qs(parts.query).get("title", [""])[0])
+    # `/wiki/?title=X` has an empty path title but is still accepted through its query.
+    return bool(_page_title(url) or parse_qs(parts.query).get("title"))
 
 
 def _capabilities(_url: str) -> SourceCapabilities:

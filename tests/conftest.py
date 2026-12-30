@@ -4,37 +4,34 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Shared pytest fixtures: state isolation and factories for the test suite."""
 
-import locale
 import logging
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-# Module-level ``Ì18n`` objects fix their language at import time, so pin the locale to English for the test suite.
-_real_getlocale = locale.getlocale
-locale.getlocale = lambda *args: ("en_GB", "UTF-8")  # pyright: ignore[reportUnknownLambdaType]  # ty: ignore[invalid-assignment]
-try:
-    import clet.cli  # pyright: ignore[reportUnusedImport]  # noqa: F401
-    from clet.commands import *  # noqa: F403
-finally:
-    locale.getlocale = _real_getlocale
+from clet import i18n
+
+
+@pytest.fixture(autouse=True)
+def pin_language(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Translate CLI messages in English, whatever the system locale."""
+    monkeypatch.setattr(i18n, "system_language", lambda: i18n.DEFAULT_LOCALE)
 
 
 @pytest.fixture(autouse=True)
 def isolate_root_logger() -> Iterator[logging.Logger]:
-    """Restore the root logger level and non-pytest handlers after the test."""
+    """Restore the root logger level and close the handlers ``cli.main()`` adds (console, ``--log-file``)."""
     root = logging.getLogger()
     saved_level = root.level
     saved_handlers = list(root.handlers)
     yield root
     root.setLevel(saved_level)
     for handler in list(root.handlers):
-        if handler not in saved_handlers and not (type(handler).__module__.startswith("_pytest")):
+        # pytest swaps its own capture handlers between test phases; leave them to pytest.
+        if handler not in saved_handlers and not type(handler).__module__.startswith("_pytest"):
             root.removeHandler(handler)
-    for handler in saved_handlers:
-        if handler not in root.handlers and not (type(handler).__module__.startswith("_pytest")):
-            root.addHandler(handler)
+            handler.close()
 
 
 @pytest.fixture(scope="session")

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from importlib import resources
+from itertools import count
 from typing import TYPE_CHECKING
 
 import pytest
@@ -18,8 +19,6 @@ from clet.lib.chapter_splitter import (
     SPLIT_MARKER,
     detect_language,
     plan_chapters,
-    plan_named_chapters,
-    read_utf8,
     render_chapter,
     split_at_ids,
     split_into_chapters,
@@ -28,7 +27,13 @@ from clet.lib.chapter_splitter import (
 from clet.lib.xml_io import XHTML_NS, parse_xml
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Iterator
+
+
+def _numbered(filename_format: str, start: int) -> Iterator[str]:
+    """Yield ``filename_format`` with ``%n`` replaced by ``start``, ``start + 1``, ... (as the command does)."""
+    return (filename_format.replace("%n", str(n)) for n in count(start))
+
 
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 EPUB_TYPE = "{http://www.idpf.org/2007/ops}type"
@@ -82,43 +87,6 @@ def test_segment_round_trip(segments: list[str]) -> None:
 
 
 M = SPLIT_MARKER
-
-
-def test_read_utf8_strips_one_bom_and_keeps_a_second(tmp_path: Path) -> None:
-    """Exactly one leading BOM is removed."""
-    path = tmp_path / "a.html"
-    path.write_bytes("\ufeff\ufeffcafé".encode())
-
-    assert read_utf8(path) == "\ufeffcafé"
-
-
-def test_read_utf8_plain_text(tmp_path: Path) -> None:
-    """Text without BOM is returned unchanged, CRLF included."""
-    path = tmp_path / "a.html"
-    path.write_bytes(b"a\r\nb")
-
-    assert read_utf8(path) == "a\r\nb"
-
-
-def test_read_utf8_missing_file(tmp_path: Path) -> None:
-    """A missing file raises an error naming the file."""
-    path = tmp_path / "missing.html"
-    with pytest.raises(SplitFileError, match=r"missing\.html"):
-        read_utf8(path)
-
-
-def test_read_utf8_directory(tmp_path: Path) -> None:
-    """A directory is not a regular file."""
-    with pytest.raises(SplitFileError, match=tmp_path.name):
-        read_utf8(tmp_path)
-
-
-def test_read_utf8_invalid_utf8(tmp_path: Path) -> None:
-    """Invalid UTF-8 raises an error naming the file."""
-    path = tmp_path / "bad.html"
-    path.write_bytes(b"caf\xe9")
-    with pytest.raises(SplitFileError, match=r"bad\.html"):
-        read_utf8(path)
 
 
 def test_split_leading_and_trailing_markers() -> None:
@@ -215,10 +183,10 @@ def _numbering(draw: st.DrawFn) -> tuple[int, int, str]:
 @given(params=_numbering())
 def test_numbering_and_filename_formatting(params: tuple[int, int, str]) -> None:
     """Numbers form the arithmetic run from ``start``; filenames replace every ``%n``."""
-    start, count, filename_format = params
-    chapters = plan_chapters([f"text {i}" for i in range(count)], start, filename_format)
+    start, length, filename_format = params
+    chapters = plan_chapters([f"text {i}" for i in range(length)], start, _numbered(filename_format, start))
 
-    assert [c.number for c in chapters] == list(range(start, start + count))
+    assert [c.number for c in chapters] == list(range(start, start + length))
     for chapter in chapters:
         assert chapter.filename == filename_format.replace("%n", str(chapter.number))
 
@@ -237,7 +205,7 @@ _CHAPTER_TEXT = st.lists(st.one_of(_TEXT_ALPHABET, _PLACEHOLDER), max_size=8).ma
 @given(text=_CHAPTER_TEXT, number=st.integers(min_value=1, max_value=3999))
 def test_render_preserves_chapter_text(text: str, number: int) -> None:
     """The chapter text appears unchanged in the output, even if it holds placeholders."""
-    (chapter,) = plan_chapters([text], number, "chapter-%n.xhtml")
+    (chapter,) = plan_chapters([text], number, ["chapter.xhtml"])
 
     assert text in render_chapter(_TEMPLATE, chapter, "fr")
 
@@ -251,7 +219,7 @@ _LANGUAGE_TAG = st.lists(_SUBTAG, min_size=1, max_size=4).map("-".join)
 @given(tag=_LANGUAGE_TAG, segments=st.lists(_CHAPTER_TEXT, min_size=1, max_size=5))
 def test_language_used_verbatim_in_every_chapter(tag: str, segments: list[str]) -> None:
     """Each rendered chapter has the tag, byte for byte, as root xml:lang and lang."""
-    for chapter in plan_chapters(segments, 1, "chapter-%n.xhtml"):
+    for chapter in plan_chapters(segments, 1, _numbered("chapter-%n.xhtml", 1)):
         rendered = render_chapter(_TEMPLATE, chapter, tag)
         root_tag = rendered.split("<head>", 1)[0]
 
@@ -274,16 +242,16 @@ def test_to_roman_out_of_range(number: int) -> None:
         to_roman(number)
 
 
-@pytest.mark.parametrize(("start_at", "count"), [(0, 1), (4000, 1), (3999, 2)])
-def test_plan_chapters_out_of_range(start_at: int, count: int) -> None:
-    """A run leaving 1..3999 raises."""
-    with pytest.raises(SplitFileError):
-        plan_chapters(["x"] * count, start_at, "c-%n.xhtml")
+@pytest.mark.parametrize(("start_at", "length", "bad"), [(0, 1, 0), (4000, 1, 4000), (3999, 2, 4000)])
+def test_plan_chapters_out_of_range(start_at: int, length: int, bad: int) -> None:
+    """A run leaving 1..3999 raises while planning, naming the first bad number."""
+    with pytest.raises(SplitFileError, match=str(bad)):
+        plan_chapters(["x"] * length, start_at, _numbered("c-%n.xhtml", start_at))
 
 
 def test_render_placeholders_land_correctly() -> None:
     """ID, NUMBER, NUMERAL, TEXT and LANGUAGE are replaced; unknown tokens survive."""
-    (chapter,) = plan_chapters(["<p>Hi {{ID}}</p>"], 4, "chapter-%n.xhtml")
+    (chapter,) = plan_chapters(["<p>Hi {{ID}}</p>"], 4, _numbered("chapter-%n.xhtml", 4))
     template = "{{LANGUAGE}}|{{ID}}|{{NUMBER}}|{{NUMERAL}}|{{TEXT}}|{{FOO}}"
 
     assert render_chapter(template, chapter, "fr") == "fr|chapter-4|4|IV|<p>Hi {{ID}}</p>|{{FOO}}"
@@ -323,16 +291,10 @@ def test_split_at_ids_text_before_first(caplog: pytest.LogCaptureFixture) -> Non
     assert "'a'" in caplog.text
 
 
-def test_plan_named_chapters() -> None:
+def test_plan_chapters_explicit_filenames() -> None:
     """Filenames are used as given; the id drops ``.xhtml``; numbering starts at ``start_at``."""
-    chapters = plan_named_chapters(["x", "y"], 3, ["intro.xhtml", "ch"])
-    assert [(c.number, c.chapter_id, c.filename, c.text) for c in chapters] == [
-        (3, "intro", "intro.xhtml", "x"),
-        (4, "ch", "ch", "y"),
+    chapters = plan_chapters(["x", "y"], 3, ["intro.xhtml", "ch"])
+    assert [(c.number, c.chapter_id, c.filename, c.text, c.numeral) for c in chapters] == [
+        (3, "intro", "intro.xhtml", "x", "III"),
+        (4, "ch", "ch", "y", "IV"),
     ]
-
-
-def test_plan_named_chapters_out_of_range() -> None:
-    """A run leaving 1..3999 raises."""
-    with pytest.raises(SplitFileError):
-        plan_named_chapters(["x"], 4000, ["a.xhtml"])

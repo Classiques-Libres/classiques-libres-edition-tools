@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from clet.errors import CletError, ReportedError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.lib.importers.importer_registry import QualifiedSource, classify_source, source_capabilities
 from clet.lib.language import is_valid_language_tag
 from clet.lib.licenses import License, select_license
@@ -22,8 +22,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 
 @dataclass(frozen=True)

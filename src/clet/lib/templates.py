@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import re
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib import resources
 from typing import TYPE_CHECKING
@@ -15,10 +16,10 @@ from typing import TYPE_CHECKING
 from lxml import etree
 
 from clet.errors import CletError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.lib.slug import author_slug, slugify
 from clet.lib.typography.typography_registry import apply_typography
-from clet.lib.xml_io import XHTML_NS, Element, parse_xml
+from clet.lib.xml_io import XHTML_NS, XML_LANG, Element, parse_xml
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -26,11 +27,41 @@ if TYPE_CHECKING:
     from clet.lib.importers.importer_registry import QualifiedSource
     from clet.lib.licenses import License
 
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
-_TEMPLATES = resources.files("clet") / "data" / "templates"
-_XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+TEMPLATES_DIR = resources.files("clet") / "data" / "templates"
+
+
+@dataclass(frozen=True)
+class BookMetadata:
+    """The resolved metadata of a book, as written into the draft templates.
+
+    Attributes:
+        authors: Author names, at least one, in command-line order.
+        title: Title of the work.
+        language: Book language tag, exactly as given.
+        translator: Translator name, if any.
+        illustrator: Illustrator name, if any.
+        email: Contact email, if any.
+        license_: The selected license.
+        source: Kind and normalized URL of the import source, if any.
+    """
+
+    authors: tuple[str, ...]
+    title: str
+    language: str
+    translator: str | None
+    illustrator: str | None
+    email: str | None
+    license_: License
+    source: QualifiedSource | None
+
+    @property
+    def source_url(self) -> str | None:
+        """The source URL, or None without a source."""
+        return self.source.url if self.source else None
+
+
 _PLACEHOLDER = re.compile(r"\{\{(T:)?([A-Za-z0-9_-]+)\}\}")
 
 # Ids of optional blocks per template: removed when a placeholder inside has no value.
@@ -132,7 +163,7 @@ def fill_template(
         CletError: If a template placeholder has no value (internal bug).
     """
     values = {"LANGUAGE": language_tag, **values}
-    root = parse_xml((_TEMPLATES / name).read_bytes())
+    root = parse_xml((TEMPLATES_DIR / name).read_bytes())
 
     for block_id in _OPTIONAL_BLOCKS.get(name, ()):
         block = next((e for e in root.iter("*") if e.get("id") == block_id), None)
@@ -151,10 +182,10 @@ def fill_template(
             element.set(key, _substitute(name, str(value), values, strings, language_tag))
 
     if root.tag == f"{{{XHTML_NS}}}html":
-        root.set(_XML_LANG, language_tag)
+        root.set(XML_LANG, language_tag)
         root.set("lang", language_tag)
     elif etree.QName(root).localname == "package":
-        root.set(_XML_LANG, language_tag)
+        root.set(XML_LANG, language_tag)
         for element in root.iter("{http://purl.org/dc/elements/1.1/}language"):
             element.text = language_tag
     return root
@@ -191,46 +222,30 @@ def add_authors(root: Element, authors: Sequence[str]) -> None:
             anchor = clone
 
 
-def fill_content_opf(
-    *,
-    authors: Sequence[str],
-    title: str,
-    license_: License,
-    source: QualifiedSource | None,
-    strings: Mapping[str, str],
-    language_tag: str,
-    translator: str | None = None,
-    illustrator: str | None = None,
-    now: datetime | None = None,
-) -> Element:
+def fill_content_opf(book: BookMetadata, strings: Mapping[str, str], *, now: datetime | None = None) -> Element:
     """Fill ``content.opf`` including one ``dc:creator`` per author.
 
     Args:
-        authors: Author names; the first one fills ``{{AUTHOR}}``.
-        title: Book title.
-        license_: The selected license; its URL fills ``dc:rights`` and ``cc:license``.
-        source: Qualified source, or None.
+        book: The book metadata; the first author fills ``{{AUTHOR}}``, the license URL
+            fills ``dc:rights`` and ``cc:license``.
         strings: Book-language strings for ``{{T:key}}``.
-        language_tag: Book language tag.
-        translator: Translator name, or None.
-        illustrator: Illustrator name, or None.
         now: Timestamp for created/modified (default: current UTC time).
     """
     stamp = _utc_stamp(now)
     values = {
-        "IDENTIFIER": f"http://classiqueslibres.org/ebooks/{author_slug(authors)}/{slugify(title)}",
-        "TITLE": title,
-        "AUTHOR": authors[0],
-        "TRANSLATOR": translator,
-        "ILLUSTRATOR": illustrator,
-        "LICENSE": license_.url,
-        "LICENSE_URL": license_.url,
-        "SOURCE_URL": source.url if source else None,
+        "IDENTIFIER": f"http://classiqueslibres.org/ebooks/{author_slug(book.authors)}/{slugify(book.title)}",
+        "TITLE": book.title,
+        "AUTHOR": book.authors[0],
+        "TRANSLATOR": book.translator,
+        "ILLUSTRATOR": book.illustrator,
+        "LICENSE": book.license_.url,
+        "LICENSE_URL": book.license_.url,
+        "SOURCE_URL": book.source_url,
         "CREATED": stamp,
         "MODIFIED": stamp,
     }
-    root = fill_template("content.opf", values, strings, language_tag)
-    add_authors(root, authors)
+    root = fill_template("content.opf", values, strings, book.language)
+    add_authors(root, book.authors)
     return root
 
 
@@ -247,64 +262,20 @@ def uncopyright_strings(strings: Mapping[str, str], license_: License) -> dict[s
     return mapped
 
 
-def uncopyright_values(license_: License, source: QualifiedSource | None) -> dict[str, str | None]:
-    """Build the values of ``uncopyright.xhtml``."""
-    return {
-        "LICENSE_URL": license_.url,
-        "SOURCE_URL": source.url if source else None,
+def fill_uncopyright(book: BookMetadata, strings: Mapping[str, str]) -> Element:
+    """Fill ``uncopyright.xhtml`` for the license of ``book``."""
+    values = {"LICENSE_URL": book.license_.url, "SOURCE_URL": book.source_url}
+    return fill_template("uncopyright.xhtml", values, uncopyright_strings(strings, book.license_), book.language)
+
+
+def fill_colophon(book: BookMetadata, strings: Mapping[str, str]) -> Element:
+    """Fill ``colophon.xhtml``; absent options drop their block."""
+    values = {
+        "TITLE": book.title,
+        "AUTHOR": ", ".join(book.authors),
+        "EMAIL": book.email,
+        "TRANSLATOR": book.translator,
+        "ILLUSTRATOR": book.illustrator,
+        "SOURCE_URL": book.source_url,
     }
-
-
-def fill_uncopyright(
-    *, license_: License, source: QualifiedSource | None, strings: Mapping[str, str], language_tag: str
-) -> Element:
-    """Fill ``uncopyright.xhtml`` for the selected license."""
-    return fill_template(
-        "uncopyright.xhtml",
-        uncopyright_values(license_, source),
-        uncopyright_strings(strings, license_),
-        language_tag,
-    )
-
-
-def colophon_values(
-    *,
-    title: str,
-    authors: Sequence[str],
-    email: str | None,
-    translator: str | None,
-    illustrator: str | None,
-    source: QualifiedSource | None,
-) -> dict[str, str | None]:
-    """Build the values of ``colophon.xhtml``; absent options drop their block."""
-    return {
-        "TITLE": title,
-        "AUTHOR": ", ".join(authors),
-        "EMAIL": email,
-        "TRANSLATOR": translator,
-        "ILLUSTRATOR": illustrator,
-        "SOURCE_URL": source.url if source else None,
-    }
-
-
-def fill_colophon(
-    *,
-    title: str,
-    authors: Sequence[str],
-    email: str | None,
-    translator: str | None,
-    illustrator: str | None,
-    source: QualifiedSource | None,
-    strings: Mapping[str, str],
-    language_tag: str,
-) -> Element:
-    """Fill ``colophon.xhtml``."""
-    values = colophon_values(
-        title=title,
-        authors=authors,
-        email=email,
-        translator=translator,
-        illustrator=illustrator,
-        source=source,
-    )
-    return fill_template("colophon.xhtml", values, strings, language_tag)
+    return fill_template("colophon.xhtml", values, strings, book.language)

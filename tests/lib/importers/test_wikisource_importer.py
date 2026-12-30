@@ -12,7 +12,7 @@ import pytest
 
 from clet.errors import ImporterError
 from clet.lib.importers import http_client
-from clet.lib.importers.importer_registry import QualifiedSource
+from clet.lib.importers.importer_registry import QualifiedSource, classify_source
 from clet.lib.importers.wikisource_importer import import_wikisource
 
 _API = (
@@ -57,21 +57,33 @@ def test_success_single_request_and_cleaning(monkeypatch: pytest.MonkeyPatch, ur
 )
 def test_api_errors(monkeypatch: pytest.MonkeyPatch, payload: object) -> None:
     """API errors and missing text raise ImporterError."""
+    monkeypatch.setattr(http_client, "fetch", _fetch_json(payload))
     with pytest.raises(ImporterError):
-        monkeypatch.setattr(http_client, "fetch", _fetch_json(payload))
         import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")
 
 
 def test_non_json(monkeypatch: pytest.MonkeyPatch) -> None:
     """A non-JSON answer raises ImporterError."""
+    monkeypatch.setattr(http_client, "fetch", lambda _url: b"<html>")  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
     with pytest.raises(ImporterError):
-        monkeypatch.setattr(http_client, "fetch", lambda _url: b"<html>")  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
         import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")
 
 
 def test_empty_after_cleaning(monkeypatch: pytest.MonkeyPatch) -> None:
     """Only noise left means no content."""
     html = '<div class="navbox">x</div><span class="mw-editsection">e</span>'
+    monkeypatch.setattr(http_client, "fetch", _fetch_json({"parse": {"text": html}}))
     with pytest.raises(ImporterError, match="no content"):
-        monkeypatch.setattr(http_client, "fetch", _fetch_json({"parse": {"text": html}}))
         import_wikisource(QualifiedSource("wikisource", "https://fr.wikisource.org/wiki/X"), "fr")
+
+
+def test_wikisource_http_404_propagates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An HTTP 404 from the fetch is raised as is."""
+
+    def fetch(url: str) -> bytes:
+        raise ImporterError(url, 404)
+
+    monkeypatch.setattr(http_client, "fetch", fetch)
+    with pytest.raises(ImporterError) as exc:
+        import_wikisource(classify_source("https://fr.wikisource.org/wiki/X"), "fr")
+    assert exc.value.status == 404

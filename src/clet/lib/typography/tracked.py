@@ -98,16 +98,18 @@ class TrackedText:
 
     @classmethod
     def from_string(cls, text: str, lang: str) -> TrackedText:
-        """Build a one-node tracked text.
+        """Build a one-node tracked text, ready for the Rule_Set of ``lang``.
 
         Args:
             text: The text.
-            lang: Registry key of its language.
+            lang: Registry key of its language, also used as ``active``.
 
         Returns:
-            The tracked text, with ``active`` unset.
+            The tracked text, with ``active`` set to ``lang``.
         """
-        return cls.from_parts([(text, 0, lang)])
+        tracked = cls.from_parts([(text, 0, lang)])
+        tracked.active = lang
+        return tracked
 
     def count(self, char: str) -> int:
         """Count the occurrences of ``char`` in the active language.

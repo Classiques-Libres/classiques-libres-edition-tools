@@ -8,18 +8,15 @@ import logging
 from argparse import ArgumentParser
 from pathlib import Path
 
+# Importing a module of clet.commands first runs the package __init__, which imports and registers every command.
 import clet.commands.clet_command as registry
-from clet.commands import *  # noqa: F403
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.logs import configure_console_logging, configure_file_logging
 from clet.version import get_version_string
 
-# Configure logging
-configure_console_logging()
 _logger = logging.getLogger(__name__)
 # Configure i18n translations
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 
 def build_parser() -> ArgumentParser:
@@ -48,12 +45,15 @@ def build_parser() -> ArgumentParser:
             epilog=_("epilog"),
             add_help=False,
         )
+        cmd_parser.add_argument("-h", "--help", help=_("help.help"), action="help")
         command.build_parser(cmd_parser)
+        cmd_parser.set_defaults(run=command.main)
     return parser
 
 
 def main() -> None:
     """Entry point for the Classiques Libres Tools CLI."""
+    configure_console_logging()
     parser = build_parser()
     args = parser.parse_args()
     if args.verbose:
@@ -64,10 +64,10 @@ def main() -> None:
         try:
             configure_file_logging(args.log_file)
         except OSError as e:
-            parser.error(f"--log-file: {e}")
-    if (args.command is not None) and (args.command != ""):
-        _logger.debug(f"Calling Command: {args.command}")
-        registry.CMD_REGISTRY[args.command]().main(args)
+            parser.error(_("log-file.error").format(error=e))
+    if args.command:
+        _logger.debug("Calling Command: %s", args.command)
+        args.run(args)
     else:
         _logger.debug("No Command called")
         parser.print_help()

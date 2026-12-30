@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import json
 import logging
-from importlib import resources
 
 from clet.lib.language import primary_subtag
+from clet.lib.templates import TEMPLATES_DIR
 
 logger = logging.getLogger(__name__)
 
-_STRINGS = resources.files("clet") / "data" / "templates" / "strings"
+_STRINGS = TEMPLATES_DIR / "strings"
 
 
 def load_strings(language_tag: str) -> dict[str, str]:

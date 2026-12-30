@@ -9,7 +9,21 @@ from pathlib import Path
 
 import pytest
 
-from clet.logs import configure_file_logging
+from clet.logs import configure_console_logging, configure_file_logging
+
+
+def test_console_logging_with_existing_handlers(
+    capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Console logging writes INFO to stdout and keeps the handlers already on the root logger."""
+    root = logging.getLogger()
+    before = list(root.handlers)
+    configure_console_logging()
+    assert all(h in root.handlers for h in before)
+    assert root.level == logging.INFO
+    logging.getLogger("clet.test").info("hello")
+    assert "INFO - hello" in capsys.readouterr().out
+    assert "hello" in caplog.text
 
 
 def test_add_log_file_writes_records(tmp_path: Path) -> None:

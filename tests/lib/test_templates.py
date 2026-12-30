@@ -19,6 +19,7 @@ from clet.lib.importers.importer_registry import QualifiedSource
 from clet.lib.licenses import LICENSES, License
 from clet.lib.strings import load_strings
 from clet.lib.templates import (
+    BookMetadata,
     fill_colophon,
     fill_content_opf,
     fill_template,
@@ -60,37 +61,26 @@ def build_all(
 ) -> dict[str, Element]:
     """Fill every filled template; returns name to tree."""
     strings = load_strings(language)
-    source_object = QualifiedSource("test", source) if source else None
+    book = BookMetadata(
+        authors=(author,),
+        title=title,
+        language=language,
+        translator=translator,
+        illustrator=illustrator,
+        email=email,
+        license_=license_,
+        source=QualifiedSource("test", source) if source else None,
+    )
     return {
-        "content.opf": fill_content_opf(
-            authors=[author],
-            title=title,
-            license_=license_,
-            source=source_object,
-            strings=strings,
-            language_tag=language,
-            translator=translator,
-            illustrator=illustrator,
-        ),
-        "colophon.xhtml": fill_colophon(
-            title=title,
-            authors=[author],
-            email=email,
-            translator=translator,
-            illustrator=illustrator,
-            source=source_object,
-            strings=strings,
-            language_tag=language,
-        ),
+        "content.opf": fill_content_opf(book, strings),
+        "colophon.xhtml": fill_colophon(book, strings),
         "titlepage.xhtml": fill_template(
             "titlepage.xhtml",
             {"TITLE": title, "AUTHOR": author, "TRANSLATOR": translator, "ILLUSTRATOR": illustrator},
             strings,
             language,
         ),
-        "uncopyright.xhtml": fill_uncopyright(
-            license_=license_, source=source_object, strings=strings, language_tag=language
-        ),
+        "uncopyright.xhtml": fill_uncopyright(book, strings),
     }
 
 

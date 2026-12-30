@@ -12,11 +12,12 @@ import unicodedata
 from pathlib import Path
 from typing import cast
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from lxml import etree
 
-from clet.lib.cleaner import format_tree, normalize_tree, parse_markup
+from clet.lib.markup import normalize_tree, parse_markup
+from clet.lib.markup_writer import format_tree
 from clet.lib.typographer import typogrify_tree
 
 PATH = Path("chapter.xhtml")
@@ -58,6 +59,8 @@ def document(body: str, lang: str = "fr") -> str:
 # Feature: typogrify-command, Property 1: Idempotence
 @settings(max_examples=200, deadline=None)
 @given(body=french_paragraph_bodies, quotes=st.booleans())
+@example(body="etc. ...", quotes=False)
+@example(body="«\u2013;mot--mot", quotes=False)
 def test_idempotence(body: str, quotes: bool) -> None:
     """A second pass over the first pass's tree changes nothing."""
     tree = parse_markup(PATH, document(body))
@@ -76,7 +79,10 @@ _LIGATURE_FORMS = str.maketrans({"œ": "oe", "Œ": "Oe", "æ": "ae", "Æ": "Ae"}
 
 def _letters(text: str, *, source: bool) -> str:
     """Letters and digits of ``text`` with the allowed rewrites (ligatures, suffixes, N°, Mr) neutralized."""
-    text = re.sub(r"(?<![^\W_])Mr\.?(?=[ \t\r\n\u00a0\u202f\u2009»;!?:])", "M", text)
+    # Every standalone ``Mr`` reads as ``M`` on both sides: whether Req 7.5 fires depends on the Space_Run that
+    # later steps may add (``"Mr."`` becomes ``«\u202fM.\u202f»``, ``Mr--mot`` becomes ``M. \u2013\u00a0mot``),
+    # so the source alone cannot predict it.
+    text = re.sub(r"(?<![^\W_])Mr(?![^\W_])", "M", text)
     text = _SUFFIXES.sub(lambda m: m[1] or "I", text).translate(_LIGATURE_FORMS)
     if source:
         text = re.sub(r"([Nn])[°º]", r"\1o", text)
@@ -94,6 +100,8 @@ def _text_of(element: etree._Element, *, br_text: str = "") -> str:  # pyright: 
 # Feature: typogrify-command, Property 2: Letter invariant
 @settings(max_examples=200, deadline=None)
 @given(body=french_paragraph_bodies, quotes=st.booleans())
+@example(body='"Mr."', quotes=True)
+@example(body="Mr--mot", quotes=False)
 def test_letter_invariant(body: str, quotes: bool) -> None:
     """Letters and digits keep their order and count, up to ligatures, ordinal suffixes, N° and Mr."""
     tree = parse_markup(PATH, document(body))

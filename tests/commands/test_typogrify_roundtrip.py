@@ -4,18 +4,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Round-trip: a fresh ``create-draft`` project is already typographically clean."""
 
-import sys
 from pathlib import Path
 
 import pytest
-
-from clet import cli
-
-
-def run(monkeypatch: pytest.MonkeyPatch, *args: str) -> None:
-    """Run ``cli.main()`` with the given command-line arguments."""
-    monkeypatch.setattr(sys, "argv", ["clet", *args])
-    cli.main()
+from helpers import run_main
 
 
 def state(root: Path) -> dict[str, tuple[bytes, int]]:
@@ -28,12 +20,12 @@ def test_create_draft_then_typogrify_rewrites_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, lang: str
 ) -> None:
     """Typogrify exits 0 on a new draft and leaves every file untouched."""
-    run(monkeypatch, "create-draft", "--author", "Jean Dupont", "--title", "Le Livre", "--language", lang,
-        "--output-dir", str(tmp_path))  # fmt: skip
+    run_main(monkeypatch, ["create-draft", "--author", "Jean Dupont", "--title", "Le Livre", "--language", lang,
+                           "--output-dir", str(tmp_path)])  # fmt: skip
     (project,) = (p for p in tmp_path.iterdir() if not p.name.startswith("."))
     before = state(project)
     assert any(name.endswith(".xhtml") for name in before)
 
-    run(monkeypatch, "typogrify", str(project))  # returns normally on exit 0
+    run_main(monkeypatch, ["typogrify", str(project)])  # returns normally on exit 0
 
     assert state(project) == before

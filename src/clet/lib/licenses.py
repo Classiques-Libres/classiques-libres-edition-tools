@@ -22,14 +22,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from clet.errors import CletError
-from clet.i18n import I18n
+from clet.i18n import translator
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 _logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 DEFAULT_LICENSE_ID = "cc-by-sa-4.0"
 

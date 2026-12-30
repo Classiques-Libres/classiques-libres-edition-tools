@@ -11,12 +11,11 @@ import urllib.error
 import urllib.request
 
 from clet.errors import ImporterError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.version import get_version_string
 
 logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 
 def fetch(url: str, *, timeout: float = 30.0) -> bytes:

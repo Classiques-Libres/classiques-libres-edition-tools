@@ -40,3 +40,8 @@ class CleanError(CletError):
 
 class TypogrifyError(CletError):
     """Typographer failure while rewriting a parsed document in typogrify."""
+
+
+def os_reason(error: OSError) -> str:
+    """Returns the user-facing reason of an OS error: its `strerror`, else its full text."""
+    return error.strerror or str(error)

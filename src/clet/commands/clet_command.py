@@ -13,31 +13,37 @@ from contextlib import contextmanager
 from typing import NoReturn
 
 from clet.errors import CletError, ReportedError
-from clet.i18n import I18n
+from clet.i18n import translator
 
 # Messages come from the calling command's namespace (``_(key, ns)``).
-t = I18n(None, None)
-_ = t.gettranslation
+_ = translator(None)
 
 
 class CletCommand(ABC):
     """Interface for CLI Commands."""
 
     @abstractmethod
-    def build_parser(self, parser: ArgumentParser) -> ArgumentParser:
-        """Builds the ArgumentParser for the Command."""
+    def build_parser(self, parser: ArgumentParser) -> None:
+        """Add the command's arguments to ``parser`` (``-h/--help`` is already added by the CLI)."""
 
-    @abstractmethod
     def get_description(self, short: bool = True) -> str:
-        """Returns a description of the Command."""
+        """Returns the command's description from the locale namespace of its module."""
+        return _("description.short" if short else "description.long", type(self).__module__)
 
     @abstractmethod
     def main(self, args: Namespace) -> None:
         """Entry point for the Command. This is where the code goes."""
 
-    @abstractmethod
     def validate_arguments(self, args: Namespace) -> object:
-        """Validate and resolve command arguments."""
+        """Validate and resolve command arguments; override when argparse alone is not enough.
+
+        Args:
+            args: Parsed command-line arguments.
+
+        Returns:
+            The resolved arguments; by default ``args`` unchanged.
+        """
+        return args
 
 
 def fail(message: str, logger: logging.Logger) -> NoReturn:
@@ -57,10 +63,10 @@ def exit_on_error(logger: logging.Logger) -> Generator[None]:
         fail(str(error), logger=logger)
 
 
-def register_command(name: str) -> Callable[[type[CletCommand]], type[CletCommand]]:
-    """Command Registry decorator."""
+def register_command[C: type[CletCommand]](name: str) -> Callable[[C], C]:
+    """Command Registry decorator; the decorated class keeps its own type."""
 
-    def decorator(cls: type[CletCommand]) -> type[CletCommand]:
+    def decorator(cls: C) -> C:
         CMD_REGISTRY[name] = cls
         return cls
 

@@ -6,22 +6,20 @@
 
 from __future__ import annotations
 
-import importlib
 import logging
-import pkgutil
 from functools import cache
 from typing import TYPE_CHECKING, Protocol
 
 from clet.lib import typography
 from clet.lib.language import primary_subtag
 from clet.lib.typography.tracked import TrackedText
+from clet.lib.xml_io import XML_WHITESPACE
+from clet.plugins import import_submodules
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
-
-_XML_WHITESPACE = " \t\r\n"
 
 
 class Rules(Protocol):
@@ -71,9 +69,7 @@ def register_typography(language: str) -> Callable[[Rules], Rules]:
 @cache
 def _load_typography() -> None:
     """Import typography modules so their decorators register them."""
-    for module in pkgutil.iter_modules(typography.__path__, f"{typography.__name__}."):
-        if not module.ispkg and not module.name.endswith("_registry"):
-            importlib.import_module(module.name)
+    import_submodules(typography.__name__, lambda name: not name.endswith("_registry"))
 
 
 def rule_key(language_tag: str | None) -> str | None:
@@ -86,7 +82,7 @@ def rule_key(language_tag: str | None) -> str | None:
         The lowercase primary subtag if it has a Rule_Set, else None (also for blank tags).
     """
     _load_typography()
-    tag = (language_tag or "").strip(_XML_WHITESPACE)
+    tag = (language_tag or "").strip(XML_WHITESPACE)
     if not tag:
         return None
     subtag = primary_subtag(tag)
@@ -125,6 +121,5 @@ def apply_typography(language_tag: str, text: str) -> str:
             logger.info("No typography rules for language %r; text left unchanged", language_tag)
         return text
     tracked = TrackedText.from_string(text, key)
-    tracked.active = key
     rules_for(key)(tracked, quotes=True, elements=False, paragraph=False)
     return tracked.text

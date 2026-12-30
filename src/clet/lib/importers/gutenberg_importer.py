@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from clet.errors import ImporterError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.lib.importers import html_cleaner, http_client
 from clet.lib.importers.importer_registry import (
     ImportResult,
@@ -19,21 +19,19 @@ from clet.lib.importers.importer_registry import (
     SourceCapabilities,
     register_importer,
 )
+from clet.lib.xml_io import is_element
 
 if TYPE_CHECKING:
     from clet.lib.xml_io import Element
 
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 _START = "*** START OF"
 _END = "*** END OF"
 _CACHE_URL = "https://www.gutenberg.org/cache/epub/{n}/pg{n}"
 _GUTENBERG_PATH = re.compile(r"/ebooks/([1-9][0-9]{0,6})/?|/files/([1-9][0-9]{0,6})/.*")
-_HEADER = {
-    "title": re.compile(r"^Title:[^\S\n]*(\S[^\n]*)$", re.MULTILINE),
-    "author": re.compile(r"^Author:[^\S\n]*(\S[^\n]*)$", re.MULTILINE),
-}
+_TITLE_LINE = re.compile(r"^Title:[^\S\n]*(\S[^\n]*)$", re.MULTILINE)
+_AUTHOR_LINE = re.compile(r"^Author:[^\S\n]*(\S[^\n]*)$", re.MULTILINE)
 
 
 def parse_gutenberg_id(url: str) -> int | None:
@@ -61,8 +59,8 @@ def parse_gutenberg_id(url: str) -> int | None:
 def _import_url(source: QualifiedSource, language_tag: str) -> ImportResult:
     """Import a previously classified Gutenberg URL."""
     number = parse_gutenberg_id(source.url)
-    if number is None:
-        raise ValueError(f"Invalid Gutenberg URL: {source.url}")
+    # classify_source only yields URLs accepted by parse_gutenberg_id.
+    assert number is not None  # nosec B101 - invariant, not input validation
     return import_gutenberg_with_number(number, source, language_tag)
 
 
@@ -95,8 +93,8 @@ def _flip_author(author: str) -> str:
 
 def _parse_header(text: str) -> tuple[str | None, str | None]:
     """Return the ``(author, title)`` found in the ``Title:``/``Author:`` header lines."""
-    title = _HEADER["title"].search(text)
-    author = _HEADER["author"].search(text)
+    title = _TITLE_LINE.search(text)
+    author = _AUTHOR_LINE.search(text)
     return (_flip_author(author[1]) if author else None, title[1].strip() if title else None)
 
 
@@ -108,7 +106,7 @@ def _text(node: Element) -> str:
 def _strip_html_banners(body: Element) -> None:
     """Delete the top-level children holding the banners, and everything around them, in place."""
     children = list(body)
-    texts = [_text(c) if isinstance(c.tag, str) else "" for c in children]  # pyright: ignore[reportUnnecessaryIsInstance]
+    texts = [_text(c) if is_element(c) else "" for c in children]
     start = next((i for i, s in enumerate(texts) if _START in s), -1)
     end = next((i for i in range(start + 1, len(texts)) if _END in texts[i]), len(texts))
     for child in children[end:]:

@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from lxml import etree
 
-from clet.lib.cleaner import normalize_tree, parse_markup
+from clet.lib.markup import normalize_tree, parse_markup
 from clet.lib.typographer import typogrify_tree
 
 _NBSP = "\u00a0"

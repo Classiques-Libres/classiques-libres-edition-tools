@@ -91,3 +91,10 @@ def test_owner_order_stays_non_decreasing() -> None:
     owners = _owners(tracked)
     assert owners == sorted(owners)
     assert len(owners) == len(tracked.text)
+
+
+def test_from_string_sets_active_and_language() -> None:
+    """``from_string`` builds a one-owner text whose ``active`` is its language."""
+    tracked = TrackedText.from_string("ab", "en")
+    assert tracked.active == "en"
+    assert [(m.owner, m.lang) for m in tracked.meta] == [(0, "en"), (0, "en")]

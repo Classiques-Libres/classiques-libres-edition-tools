@@ -2,7 +2,7 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Read, split and render chapter files for the split-file command.
+"""Split and render chapter files for the split-file command.
 
 Adapted from ``se split-file`` in Standard Ebooks tools (https://github.com/standardebooks/tools).
 """
@@ -16,15 +16,14 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from clet.errors import SplitFileError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.lib.language import is_valid_language_tag
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Iterable
 
 logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 SPLIT_MARKER = "<!--clet:file-split-->"
 
@@ -38,39 +37,14 @@ class Chapter:
         chapter_id: The chapter id (the filename without ``.xhtml``).
         filename: The filename-format with ``%n`` substituted.
         text: The chapter text, verbatim.
+        numeral: The chapter number as an upper-case Roman numeral.
     """
 
     number: int
     chapter_id: str
     filename: str
     text: str
-
-
-def read_utf8(path: Path) -> str:
-    """Read a file as UTF-8 and strip exactly one leading BOM.
-
-    Args:
-        path: The file to read.
-
-    Returns:
-        The decoded text.
-
-    Raises:
-        SplitFileError: If the file is missing, not a regular file, unreadable or not valid UTF-8.
-    """
-    if not path.exists():
-        raise SplitFileError(_("error.file-missing").format(path=path))
-    if not path.is_file():
-        raise SplitFileError(_("error.not-a-file").format(path=path))
-    try:
-        data = path.read_bytes()
-    except OSError as e:
-        raise SplitFileError(_("error.unreadable").format(path=path, reason=e.strerror or e)) from e
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError as e:
-        raise SplitFileError(_("error.not-utf8").format(path=path)) from e
-    return text.removeprefix("\ufeff")
+    numeral: str
 
 
 class _RootFound(Exception):  # noqa: N818
@@ -185,28 +159,6 @@ def split_at_ids(text: str, ids: list[str]) -> list[str]:
     return [text[a:b] for a, b in zip(starts, [*starts[1:], len(text)], strict=True)]
 
 
-def plan_named_chapters(segments: list[str], start_at: int, filenames: list[str]) -> list[Chapter]:
-    """Number the segments from ``start_at`` and pair each with its explicit filename.
-
-    Args:
-        segments: The chapter texts, in document order.
-        start_at: The number of the first chapter.
-        filenames: One filename per segment.
-
-    Returns:
-        One `Chapter` per segment, in document order.
-
-    Raises:
-        SplitFileError: If any chapter number is outside 1..3999.
-    """
-    chapters: list[Chapter] = []
-    for number, (filename, text) in enumerate(zip(filenames, segments, strict=True), start=start_at):
-        if not 1 <= number <= 3999:
-            raise SplitFileError(_("error.number-out-of-range").format(number=number))
-        chapters.append(Chapter(number, filename.removesuffix(".xhtml"), filename, text))
-    return chapters
-
-
 _ROMAN_TABLE = (
     (1000, "M"),
     (900, "CM"),
@@ -245,27 +197,25 @@ def to_roman(number: int) -> str:
     return "".join(parts)
 
 
-def plan_chapters(segments: list[str], start_at: int, filename_format: str) -> list[Chapter]:
-    """Number the segments from ``start_at`` and build their filenames and ids.
+def plan_chapters(segments: list[str], start_at: int, filenames: Iterable[str]) -> list[Chapter]:
+    """Number the segments from ``start_at`` and pair each with the next filename.
 
     Args:
         segments: The chapter texts, in document order.
         start_at: The number of the first chapter.
-        filename_format: The filename format; every ``%n`` becomes the decimal number.
+        filenames: The filenames, in document order; it may be longer than ``segments``
+            (for example an endless generator), extra names are not used.
 
     Returns:
-        One `Chapter` per segment, in document order.
+        One `Chapter` per segment, in document order; the id is the filename without ``.xhtml``.
 
     Raises:
-        SplitFileError: If any chapter number is outside 1..3999.
+        SplitFileError: If any chapter number is outside 1..3999 (raised by `to_roman`).
     """
-    chapters: list[Chapter] = []
-    for number, text in enumerate(segments, start=start_at):
-        if not 1 <= number <= 3999:
-            raise SplitFileError(_("error.number-out-of-range").format(number=number))
-        filename = filename_format.replace("%n", str(number))
-        chapters.append(Chapter(number, filename.removesuffix(".xhtml"), filename, text))
-    return chapters
+    return [
+        Chapter(number, filename.removesuffix(".xhtml"), filename, text, to_roman(number))
+        for number, (filename, text) in enumerate(zip(filenames, segments, strict=False), start=start_at)
+    ]
 
 
 _PLACEHOLDER = re.compile(r"\{\{([A-Z]+)\}\}")
@@ -284,15 +234,12 @@ def render_chapter(template: str, chapter: Chapter, language: str) -> str:
 
     Returns:
         The rendered XHTML.
-
-    Raises:
-        SplitFileError: If the chapter number is outside 1..3999.
     """
     values = {
         "LANGUAGE": language,
         "ID": chapter.chapter_id,
         "NUMBER": str(chapter.number),
-        "NUMERAL": to_roman(chapter.number),
+        "NUMERAL": chapter.numeral,
         "TEXT": chapter.text,
     }
     return _PLACEHOLDER.sub(lambda m: values.get(m.group(1), m.group(0)), template)

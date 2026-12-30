@@ -11,12 +11,11 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from clet.errors import SplitFileError
-from clet.i18n import I18n
+from clet.errors import SplitFileError, os_reason
+from clet.i18n import translator
 
 logger = logging.getLogger(__name__)
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 
 def write_chapters(output_dir: Path, rendered: list[tuple[str, str]], *, source: Path, force: bool) -> list[Path]:
@@ -45,7 +44,7 @@ def write_chapters(output_dir: Path, rendered: list[tuple[str, str]], *, source:
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
     except OSError as e:
-        raise SplitFileError(_("error.output-dir").format(path=e.filename or output_dir, reason=e.strerror or e)) from e
+        raise SplitFileError(_("error.output-dir").format(path=e.filename or output_dir, reason=os_reason(e))) from e
 
     if not force:
         for target in targets:
@@ -55,14 +54,14 @@ def write_chapters(output_dir: Path, rendered: list[tuple[str, str]], *, source:
     try:
         tmp = Path(tempfile.mkdtemp(prefix=".clet-", dir=output_dir))
     except OSError as e:
-        raise SplitFileError(_("error.output-dir").format(path=e.filename or output_dir, reason=e.strerror or e)) from e
+        raise SplitFileError(_("error.output-dir").format(path=e.filename or output_dir, reason=os_reason(e))) from e
     try:
         staged = [tmp / f"{i}.xhtml" for i in range(len(rendered))]
         try:
             for path, (_name, content) in zip(staged, rendered, strict=True):
                 path.write_bytes(content.replace("\r\n", "\n").encode("utf-8"))
         except OSError as e:
-            raise SplitFileError(_("error.write-failed").format(path=e.filename or tmp, reason=e.strerror or e)) from e
+            raise SplitFileError(_("error.write-failed").format(path=e.filename or tmp, reason=os_reason(e))) from e
         _commit(tmp, staged, targets)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -93,7 +92,7 @@ def _commit(tmp: Path, staged: list[Path], targets: list[Path]) -> None:
                 backup.replace(original)
             except OSError:
                 unrestored.append(original)
-        message = _("error.write-failed").format(path=failed_path, reason=e.strerror or e)
+        message = _("error.write-failed").format(path=failed_path, reason=os_reason(e))
         if unrestored:
             # Keep the backups: move them out of the staging directory, which the caller removes.
             kept = tmp.parent / f"{tmp.name}-backup"

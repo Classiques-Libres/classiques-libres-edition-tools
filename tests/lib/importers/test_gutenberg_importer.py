@@ -2,15 +2,10 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Properties and examples for the Gutenberg importer and the importer dispatch.
-
-Wikisource examples live in ``test_wikisource_importer.py`` and URL classification
-examples in ``test_importer.py``; only the missing HTTP 404 case is added here.
-"""
+"""Properties and examples for the Gutenberg importer."""
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
 
 import pytest
@@ -20,8 +15,7 @@ from hypothesis import strategies as st
 from clet.errors import ImporterError, UnsupportedSourceError
 from clet.lib.importers import http_client
 from clet.lib.importers.gutenberg_importer import parse_gutenberg_id, strip_banners
-from clet.lib.importers.importer_registry import _normalize_url, classify_source, import_source  # pyright: ignore[reportPrivateUsage]
-from clet.lib.importers.wikisource_importer import import_wikisource
+from clet.lib.importers.importer_registry import classify_source, import_source
 
 if TYPE_CHECKING:
     from clet.lib.xml_io import Element
@@ -83,64 +77,10 @@ def test_strip_banners_html(before: list[str], middle: list[str], after: list[st
     """In the HTML edition only the paragraphs between the banners remain."""
     paragraphs = [f"<p>{w}</p>" for w in before] + [f"<p>{_START}</p>"]
     paragraphs += [f"<p>{w}</p>" for w in middle] + [f"<p>{_END}</p>"] + [f"<p>{w}</p>" for w in after]
-    mp = pytest.MonkeyPatch()
-    mp.setattr(http_client, "fetch", lambda _url: _html_page(*paragraphs))  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
-    try:
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(http_client, "fetch", lambda _url: _html_page(*paragraphs))  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
         result = import_source(classify_source("https://www.gutenberg.org/ebooks/5"), "fr")
-    finally:
-        mp.undo()
     assert [_text(el).strip() for el in result.body] == middle
-
-
-@given(n=_NUMBERS, scheme=st.sampled_from(["http", "https"]))
-def test_result_source_url_is_normalized(n: int, scheme: str) -> None:
-    """ImportResult.source.url (written to dc:source) is the normalized https URL."""
-    gutenberg = f"{scheme}://www.gutenberg.org/ebooks/{n}"
-    mp = pytest.MonkeyPatch()
-    mp.setattr(http_client, "fetch", lambda _url: _html_page("<p>x</p>"))  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
-    result = import_source(classify_source(gutenberg), "fr")
-    mp.undo()
-    assert result.source.url == classify_source(gutenberg).url == f"https://www.gutenberg.org/ebooks/{n}"
-
-    wiki = f"{scheme}://fr.wikisource.org/wiki/P{n}"
-    payload = json.dumps({"parse": {"text": "<p>x</p>"}}).encode()
-    mp = pytest.MonkeyPatch()
-    mp.setattr(http_client, "fetch", lambda _url: payload)  # pyright: ignore[reportUnknownArgumentType, reportUnknownLambdaType]
-    try:
-        assert import_source(classify_source(wiki), "fr").source.url == f"https://fr.wikisource.org/wiki/P{n}"
-    finally:
-        mp.undo()
-
-
-@given(
-    scheme=st.sampled_from(["ftp", "file", "mailto", "javascript", ""]),
-    host=st.sampled_from(["www.gutenberg.org", "fr.wikisource.org", "example.com"]),
-    path=st.sampled_from(["/ebooks/1", "/wiki/X", "/"]),
-)
-def test_bad_scheme_rejected_without_fetch(scheme: str, host: str, path: str) -> None:
-    """A scheme other than http(s) is rejected with zero fetch calls."""
-    url = f"{scheme}://{host}{path}" if scheme else f"{host}{path}"
-    with pytest.raises(UnsupportedSourceError):
-        import_source(classify_source(url), "fr")
-
-
-@given(
-    host=st.sampled_from(["example.com", "evilgutenberg.org", "gutenberg.org.evil.com", "wikisource.org.evil.com"]),
-    path=st.sampled_from(["/ebooks/1", "/files/1/x.txt", "/wiki/X", "/"]),
-    n=st.integers(min_value=10_000_000, max_value=99_999_999),
-)
-def test_bad_host_or_number_rejected_without_fetch(host: str, path: str, n: int) -> None:
-    """Unknown hosts and out-of-range Gutenberg numbers make zero fetch calls."""
-    for url in (f"https://{host}{path}", f"https://www.gutenberg.org/ebooks/{n}"):
-        with pytest.raises(UnsupportedSourceError):
-            import_source(classify_source(url), "fr")
-
-
-@given(rest=st.from_regex(r"[a-z]{1,10}\.org(/[a-z0-9]{0,8}){0,3}(\?[a-z]=[0-9])?", fullmatch=True))
-def test_http_upgraded_to_https(rest: str) -> None:
-    """The http scheme becomes https, https is unchanged, and nothing else changes."""
-    assert _normalize_url(f"http://{rest}") == f"https://{rest}"
-    assert _normalize_url(f"https://{rest}") == f"https://{rest}"
 
 
 # Gutenberg examples (fake fetch)
@@ -212,8 +152,8 @@ def test_gutenberg_both_editions_missing(monkeypatch: pytest.MonkeyPatch) -> Non
     def fetch(url: str) -> bytes:
         raise ImporterError(url, 404)
 
+    monkeypatch.setattr(http_client, "fetch", fetch)
     with pytest.raises(ImporterError):
-        monkeypatch.setattr(http_client, "fetch", fetch)
         import_source(classify_source("https://www.gutenberg.org/ebooks/7"), "fr")
 
 
@@ -225,8 +165,8 @@ def test_gutenberg_non_404_error_propagates(monkeypatch: pytest.MonkeyPatch) -> 
         calls.append(url)
         raise ImporterError("server", 500)
 
+    monkeypatch.setattr(http_client, "fetch", fetch)
     with pytest.raises(ImporterError):
-        monkeypatch.setattr(http_client, "fetch", fetch)
         import_source(classify_source("https://www.gutenberg.org/ebooks/7"), "fr")
     assert len(calls) == 1
 
@@ -239,18 +179,6 @@ def test_gutenberg_text_not_utf8(monkeypatch: pytest.MonkeyPatch) -> None:
             raise ImporterError("not found", 404)
         return b"\xff\xfe\x00bad"
 
+    monkeypatch.setattr(http_client, "fetch", fetch)
     with pytest.raises(ImporterError):
-        monkeypatch.setattr(http_client, "fetch", fetch)
         import_source(classify_source("https://www.gutenberg.org/ebooks/7"), "fr")
-
-
-def test_wikisource_http_404_propagates(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An HTTP 404 from the fetch is raised as is."""
-
-    def fetch(url: str) -> bytes:
-        raise ImporterError(url, 404)
-
-    with pytest.raises(ImporterError) as exc:
-        monkeypatch.setattr(http_client, "fetch", fetch)
-        import_wikisource(classify_source("https://fr.wikisource.org/wiki/X"), "fr")
-    assert exc.value.status == 404

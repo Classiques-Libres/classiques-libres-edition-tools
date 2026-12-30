@@ -2,7 +2,7 @@
 # This file is part of the Classiques Libres Toolbox project.
 # https://github.com/Classiques-Libres/classiques-libres-edition-tools
 # SPDX-License-Identifier: GPL-3.0-only
-"""Logging configuration for Classique Libres Toolbox."""
+"""Logging configuration for Classiques Libres Toolbox."""
 
 import logging
 import sys
@@ -10,8 +10,16 @@ from pathlib import Path
 
 
 def configure_console_logging() -> None:
-    """Configure Basic Logging to the Standard Output."""
-    logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(levelname)s - %(message)s")
+    """Log INFO and above from the root logger to the current standard output.
+
+    Unlike ``logging.basicConfig``, the handler is added even when the root logger already has handlers
+    (e.g. pytest's capture handlers), and those handlers are kept.
+    """
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(levelname)s - %(message)s"))
+    root = logging.getLogger()
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
 
 
 def configure_file_logging(path: Path) -> None:

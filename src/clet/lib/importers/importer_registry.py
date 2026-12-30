@@ -6,16 +6,15 @@
 
 from __future__ import annotations
 
-import importlib
-import pkgutil
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
 from clet.errors import UnsupportedSourceError
-from clet.i18n import I18n
+from clet.i18n import translator
 from clet.lib import importers
+from clet.plugins import import_submodules
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,8 +22,7 @@ if TYPE_CHECKING:
     from clet.lib.licenses import LicenseRules
     from clet.lib.xml_io import Element
 
-t = I18n(__name__, None)
-_ = t.gettranslation
+_ = translator(__name__)
 
 
 @dataclass(frozen=True)
@@ -112,9 +110,7 @@ def register_importer(
 @cache
 def _load_importers() -> None:
     """Import built-in importer modules so their decorators register them."""
-    for module in pkgutil.iter_modules(importers.__path__, f"{importers.__name__}."):
-        if module.name.endswith("_importer"):
-            importlib.import_module(module.name)
+    import_submodules(importers.__name__, lambda name: name.endswith("_importer"))
 
 
 def _supported_hosts() -> str:
