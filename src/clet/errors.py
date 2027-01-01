@@ -50,6 +50,10 @@ class InteractiveReplaceError(CletError):
     """Bad pattern or template, unreadable file or write failure in interactive-replace."""
 
 
+class BuildError(CletError):
+    """Unreadable or inconsistent project, or unusable content, in a build-* command."""
+
+
 def os_reason(error: OSError) -> str:
     """Returns the user-facing reason of an OS error: its `strerror`, else its full text."""
     return error.strerror or str(error)

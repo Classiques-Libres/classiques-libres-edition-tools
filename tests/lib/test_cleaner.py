@@ -18,7 +18,7 @@ from hypothesis import strategies as st
 from lxml import etree
 
 from clet.lib.cleaner import format_markup
-from clet.lib.markup import _encode_href, _sort_class, _sort_epub_type
+from clet.lib.markup import _sort_class, _sort_epub_type, encode_href
 
 _WS = st.text(st.sampled_from(" \t\r\n"), max_size=3)
 _TEXT_ALPHABET = 'abcXYZé \t\r\n\u00a0\u202f\u2009&<>"«»\u0301'
@@ -244,7 +244,7 @@ def _structure(markup: str) -> object:
         local = etree.QName(name).localname
         value = unicodedata.normalize("NFC", value).strip(" \t\r\n")
         if local == "href":
-            value = _encode_href(value)
+            value = encode_href(value)
         elif name == "class":
             value = _sort_class(value)
         elif local == "type":

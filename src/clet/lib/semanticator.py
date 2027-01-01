@@ -21,6 +21,7 @@ from lxml import etree
 
 from clet.errors import SemanticateError
 from clet.i18n import translator
+from clet.lib.markup import epub_types, xhtml_body
 from clet.lib.markup_writer import is_mixed
 from clet.lib.semantics.semantics_registry import rule_key, rules_for
 from clet.lib.typographer import (
@@ -32,7 +33,7 @@ from clet.lib.typographer import (
     place_elements,
     root_language,
 )
-from clet.lib.xml_io import OPS_NS, XHTML_NS, XML_LANG, XML_WHITESPACE, local_name
+from clet.lib.xml_io import OPS_NS, XML_LANG, XML_WHITESPACE, local_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -52,16 +53,6 @@ _IGNORED_TYPES = frozenset({"imprint", "copyright-page", "toc", "loi"})
 _SPLIT = re.compile(f"[{re.escape(XML_WHITESPACE)}]+")
 
 
-def _types(element: Element) -> list[str]:
-    """Return the ``epub:type`` tokens of an element (split on XML whitespace only, case kept)."""
-    return [token for token in _SPLIT.split(element.get(EPUB_TYPE, "")) if token]
-
-
-def _body(root: Element) -> Element | None:
-    """Return the XHTML ``body`` child of the root, if any."""
-    return next((child for child in root if child.tag == f"{{{XHTML_NS}}}body"), None)
-
-
 def is_ignored(root: Element) -> bool:
     """Tell whether a document is an Ignored_File.
 
@@ -72,15 +63,15 @@ def is_ignored(root: Element) -> bool:
         True when the ``body`` or a child of the ``body`` has an ``imprint``, ``copyright-page``, ``toc`` or
         ``loi`` ``epub:type`` token.
     """
-    body = _body(root)
+    body = xhtml_body(root)
     if body is None:
         return False
-    return any(_IGNORED_TYPES.intersection(_types(element)) for element in (body, *body) if local_name(element))
+    return any(_IGNORED_TYPES.intersection(epub_types(element)) for element in (body, *body) if local_name(element))
 
 
 def _is_semantic(element: Element) -> bool:
     """Tell a Semantic_Element: an ``abbr`` or an element typed ``z3998:roman``."""
-    return local_name(element) == "abbr" or "z3998:roman" in _types(element)
+    return local_name(element) == "abbr" or "z3998:roman" in epub_types(element)
 
 
 def _check_epub_prefix(root: Element, body: Element, *, path: Path) -> None:
@@ -310,7 +301,7 @@ def _add_token(element: Element, attribute: str, token: str) -> bool:
 def _complete_abbr(abbr: Element, block: Element) -> bool:
     """Add ``z3998:initialism``, ``z3998:acronym`` and ``eoc`` to one ``abbr`` (Req 9.1 to 9.3)."""
     text = _flat(abbr)
-    types = _types(abbr)
+    types = epub_types(abbr)
     changed = False
     letters = text[0::2]
     dotted = len(text) >= 2 and len(text) % 2 == 0 and text[1::2] == "." * len(letters)
@@ -320,7 +311,7 @@ def _complete_abbr(abbr: Element, block: Element) -> bool:
         and not any(t.startswith("z3998:") or t == "se:compass" for t in types)
     ):
         changed = _add_token(abbr, EPUB_TYPE, "z3998:initialism")
-        types = _types(abbr)
+        types = epub_types(abbr)
     if (
         len(text) >= 2
         and all(unicodedata.category(c) == "Lu" for c in text)
@@ -350,7 +341,7 @@ def _complete_abbreviations(body: Element, lang: str | None) -> bool:
 
 def _epub_tokens(root: Element) -> int:
     """Count the ``epub:type`` tokens of a document."""
-    return sum(len(_types(element)) for element in root.iter(etree.Element))
+    return sum(len(epub_types(element)) for element in root.iter(etree.Element))
 
 
 def semanticate_tree(root: Element, *, path: Path) -> bool:
@@ -369,7 +360,7 @@ def semanticate_tree(root: Element, *, path: Path) -> bool:
     """
     if root_language(root, path) is None:
         return False
-    body = _body(root)
+    body = xhtml_body(root)
     if body is None:
         logger.warning(_("warning.no-body").format(path=path))
         return False

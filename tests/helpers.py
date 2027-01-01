@@ -63,6 +63,40 @@ def assert_one_error(caplog: pytest.LogCaptureFixture, *names: str) -> None:
         assert name in errors[0]
 
 
+def make_project(
+    root: Path, files: dict[str, str | bytes], *, language: str = "fr", spine: list[str] | None = None
+) -> Path:
+    """Write a minimal ebook project under ``root`` and return ``root``.
+
+    Writes ``src/META-INF/container.xml`` (rootfile ``epub/content.opf``), the package file (``dc:language``,
+    ``dc:title``, an empty manifest and a spine with one ``itemref`` per ``spine`` idref) and ``files`` (relative path
+    to content) under ``src/epub``.
+    """
+    (root / "src" / "META-INF").mkdir(parents=True, exist_ok=True)
+    (root / "src" / "epub").mkdir(parents=True, exist_ok=True)
+    make(root / "src" / "META-INF", "container.xml", _CONTAINER)
+    itemrefs = "".join(f'<itemref idref="{idref}"/>' for idref in spine or [])
+    make(
+        root / "src" / "epub",
+        "content.opf",
+        f'<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0">'
+        f'<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:language>{language}</dc:language>'
+        f"<dc:title>Titre</dc:title></metadata><manifest/><spine>{itemrefs}</spine></package>\n",
+    )
+    for name, content in files.items():
+        path = root / "src" / "epub" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        make(path.parent, path.name, content)
+    return root
+
+
+_CONTAINER = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles>'
+    '<rootfile full-path="epub/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>\n'
+)
+
+
 def xhtml_doc(body: str) -> str:
     """Wrap a body fragment in a minimal XHTML document (no declaration, no whitespace)."""
     return f'<html xmlns="http://www.w3.org/1999/xhtml"><body>{body}</body></html>'

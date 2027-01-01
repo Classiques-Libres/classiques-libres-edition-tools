@@ -18,10 +18,11 @@ import pytest
 from helpers import xhtml_doc
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from lxml import etree
 
 from clet.errors import CleanError
 from clet.lib.cleaner import format_markup
-from clet.lib.markup import _encode_href, _sort_class, _sort_epub_type
+from clet.lib.markup import _sort_class, _sort_epub_type, encode_href, epub_types, xhtml_body
 from clet.lib.xml_io import XHTML_NS
 
 _ALLOWED = set(string.ascii_letters + string.digits + "-._~" + ":/?#[]@!$&'()*+,;=%")
@@ -40,11 +41,11 @@ def test_href_percent_encoding(value: str) -> None:
     Args:
         value: Arbitrary href text.
     """
-    out = _encode_href(value)
+    out = encode_href(value)
     assert set(out) <= _ALLOWED
     assert all(escape in out for escape in _ESCAPE.findall(value))
     assert unquote(out) == unquote(_STRAY.sub("%25", value))
-    assert _encode_href(out) == out
+    assert encode_href(out) == out
 
 
 _TOKEN = st.one_of(
@@ -157,3 +158,22 @@ def test_duplicate_attribute_after_lower_casing_raises() -> None:
     """Checks that lower-casing attribute names into a duplicate raises an error."""
     with pytest.raises(CleanError, match=r"a\.xhtml.*line 2.*\bid\b"):
         format_markup(xhtml_doc('\n<p ID="a" id="b">x</p>'), path=_XHTML)
+
+
+def test_epub_types_splits_on_xml_whitespace_and_keeps_case() -> None:
+    """Checks that epub:type tokens are split on XML whitespace only and keep their case."""
+    ops = "http://www.idpf.org/2007/ops"
+    root = etree.fromstring(f'<p xmlns:epub="{ops}" epub:type=" Chapter\tz3998:Roman\n\u00a0x "/>')
+    assert epub_types(root) == ["Chapter", "z3998:Roman", "\u00a0x"]
+    assert epub_types(etree.fromstring("<p/>")) == []
+
+
+def test_xhtml_body_finds_the_direct_xhtml_child() -> None:
+    """Checks that only a direct XHTML body child of the root is returned."""
+    root = etree.fromstring(f'<html xmlns="{XHTML_NS}"><head/><body id="b"/></html>')
+    body = xhtml_body(root)
+    assert body is not None
+    assert body.get("id") == "b"
+    assert xhtml_body(etree.fromstring(f'<html xmlns="{XHTML_NS}"><head/></html>')) is None
+    assert xhtml_body(etree.fromstring(f'<html xmlns="{XHTML_NS}"><div><body/></div></html>')) is None
+    assert xhtml_body(etree.fromstring("<html><body/></html>")) is None

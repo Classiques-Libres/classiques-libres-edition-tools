@@ -7,13 +7,14 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 import pytest
 from helpers import make, records
 
-from clet.errors import ReportedError
-from clet.lib.batch import discover_or_report, replace_all
+from clet.errors import BuildError, ReportedError
+from clet.lib.batch import Output, discover_or_report, replace_all, replace_or_restore
 
 XHTML = frozenset({".xhtml"})
 MESSAGES = {"missing": "missing {path}", "no_files": "nothing"}
@@ -77,3 +78,74 @@ def test_replace_all_failure_reports(
     assert len(warnings) == 1
     assert (str(paths[0]) in warnings[0]) == (fail_at == 1)
     assert [p.read_bytes() for p in paths[fail_at:]] == [b"old"] * (3 - fail_at)
+
+
+def _outputs(tmp_path: Path) -> list[Output]:
+    """Three files holding ``old``, each planned to become ``new``."""
+    return [Output(make(tmp_path, f"{n}.opf", "old"), b"new", b"old") for n in "abc"]
+
+
+def _fail_replace(monkeypatch: pytest.MonkeyPatch, failing: set[int]) -> None:
+    """Make the calls of ``Path.replace`` whose zero-based index is in ``failing`` raise ``OSError``."""
+    real = Path.replace
+    calls: list[int] = []
+
+    def replace(self: Path, target: Path) -> Path:
+        calls.append(1)
+        if len(calls) - 1 in failing:
+            raise OSError(28, "No space left on device")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", replace)
+
+
+def test_replace_or_restore_success(tmp_path: Path) -> None:
+    """Every file gets its new content and the paths are returned in order."""
+    outputs = _outputs(tmp_path)
+    assert replace_or_restore(outputs) == [o.path for o in outputs]
+    assert [o.path.read_bytes() for o in outputs] == [b"new"] * 3
+    assert replace_or_restore([]) == []
+
+
+@pytest.mark.parametrize("fail_at", [0, 1, 2])
+def test_replace_or_restore_failure_restores(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, fail_at: int
+) -> None:
+    """A failed write restores the files already replaced and raises BuildError naming the failed file."""
+    outputs = _outputs(tmp_path)
+    _fail_replace(monkeypatch, {fail_at})
+    with pytest.raises(BuildError, match=outputs[fail_at].path.name):
+        replace_or_restore(outputs)
+    assert [o.path.read_bytes() for o in outputs] == [b"old"] * 3
+    assert not records(caplog, logging.WARNING)
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".")]
+
+
+def test_replace_or_restore_restore_failure_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A file that cannot be restored gets a warning; the others are restored and the failed write is raised."""
+    outputs = _outputs(tmp_path)
+    # Calls: 0 writes a, 1 writes b, 2 fails on c; then 3 restores b (fails) and 4 restores a.
+    _fail_replace(monkeypatch, {2, 3})
+    with pytest.raises(BuildError, match=r"c\.opf"):
+        replace_or_restore(outputs)
+    warnings = records(caplog, logging.WARNING)
+    assert len(warnings) == 1
+    assert str(outputs[1].path) in warnings[0]
+    assert [o.path.read_bytes() for o in outputs] == [b"old", b"new", b"old"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+def test_replace_or_restore_keeps_permissions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Written and restored files keep their permission bits."""
+    outputs = _outputs(tmp_path)
+    for output in outputs:
+        output.path.chmod(0o640)
+    replace_or_restore(outputs)
+    assert {o.path.stat().st_mode & 0o777 for o in outputs} == {0o640}
+    _fail_replace(monkeypatch, {2})
+    with pytest.raises(BuildError):
+        replace_or_restore([Output(o.path, b"newer", b"new") for o in outputs])
+    assert {o.path.stat().st_mode & 0o777 for o in outputs} == {0o640}
+    assert [o.path.read_bytes() for o in outputs] == [b"new"] * 3

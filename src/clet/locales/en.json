@@ -179,10 +179,92 @@
         "prompt": "[y] yes, [n] no, [a] all, [r] reject rest, [q] save and quit? ",
         "invalid-answer": "please answer y, n, a, r or q."
     },
+    "clet.commands.build_title": {
+        "description.short": "Set the head title of XHTML files from their content.",
+        "description.long": "Deduce the title of each XHTML file from its headings and write it in head/title. With -s, print the title instead of writing it.",
+        "targets.help": "files or directories to process; directories are searched recursively.",
+        "stdout.help": "print the title to standard output instead of changing the file (one file only).",
+        "no-newline.help": "do not print a newline after the title (requires -s).",
+        "error.target-missing": "cannot process {path}: it does not exist.",
+        "error.no-newline-needs-stdout": "-n/--no-newline requires -s/--stdout.",
+        "error.stdout-one-file": "-s/--stdout accepts only one file.",
+        "warning.no-files": "no file to process was found.",
+        "warning.empty-title": "{path}: the title is empty.",
+        "warning.no-title-element": "{path}: the document has no head/title element.",
+        "debug.file": "processing {path}.",
+        "info.file-titled": "{path} titled.",
+        "info.no-change": "no file needed a title change."
+    },
+    "clet.lib.title_generator": {
+        "error.hgroup-no-section": "{path}: an hgroup element is not inside a section.",
+        "error.hgroup-empty": "{path}: an hgroup element has no child element."
+    },
+    "clet.commands.build_manifest": {
+        "description.short": "Regenerate the manifest of the OPF package file.",
+        "description.long": "Rebuild the manifest element of the package file of each ebook directory from the files in its content directory. With -s, print the manifest instead of writing it.",
+        "directories.help": "ebook directories to process.",
+        "stdout.help": "print the manifest to standard output instead of changing the file (one directory only).",
+        "error.stdout-one-directory": "-s/--stdout accepts only one directory.",
+        "debug.directory": "processing {path}.",
+        "info.manifest-written": "manifest of {path} written.",
+        "info.no-change": "no manifest needed a change."
+    },
+    "clet.lib.manifest_generator": {
+        "error.duplicate-name": "{first} and {second} have the same file name; manifest ids must be unique.",
+        "warning.invalid-id": "{path}: the file name is not a valid XML id."
+    },
+    "clet.commands.build_spine": {
+        "description.short": "Regenerate the spine of the OPF package file.",
+        "description.long": "Rebuild the spine element of the package file of each ebook directory from the files in its content directory. With -s, print the spine instead of writing it.",
+        "directories.help": "ebook directories to process.",
+        "stdout.help": "print the spine to standard output instead of changing the file (one directory only).",
+        "error.stdout-one-directory": "-s/--stdout accepts only one directory.",
+        "debug.directory": "processing {path}.",
+        "info.spine-written": "spine of {path} written.",
+        "info.no-change": "no spine needed a change."
+    },
+    "clet.lib.spine_generator": {
+        "error.duplicate-name": "{first} and {second} have the same file name; spine ids must be unique.",
+        "error.parent-cycle": "{path}: the data-parent chain loops back to {id}."
+    },
+    "clet.commands.build_toc": {
+        "description.short": "Regenerate the table of contents and landmarks of an ebook.",
+        "description.long": "Rebuild the table of contents and the landmarks of the navigation document of each ebook directory from the headings of the files in its spine. With -s, print the navigation document instead of writing it.",
+        "directories.help": "ebook directories to process.",
+        "stdout.help": "print the navigation document to standard output instead of changing the file (one directory only).",
+        "error.stdout-one-directory": "-s/--stdout accepts only one directory.",
+        "debug.directory": "processing {path}.",
+        "info.toc-written": "table of contents of {path} written.",
+        "info.no-change": "no table of contents needed a change."
+    },
+    "clet.lib.toc_generator": {
+        "error.no-spine": "the package file has no spine element.",
+        "error.no-item": "the spine refers to the id {idref}, which is not in the manifest.",
+        "error.spine-file-missing": "cannot read {path}: the file listed in the spine does not exist.",
+        "error.no-nav-item": "the manifest has no item with the nav property.",
+        "error.toc-file": "cannot read the navigation document {path}: {reason}",
+        "error.toc-nav": "{path}: the navigation document needs two nav elements (table of contents and landmarks).",
+        "error.no-language": "the package file has no dc:language.",
+        "error.no-body": "{path} has no body element.",
+        "error.no-content": "{path} has no content to list in the table of contents.",
+        "error.no-title": "{path} has no title for the table of contents.",
+        "error.invalid-roman": "{path}: {text} is not a valid Roman numeral.",
+        "error.no-items": "there is nothing to list in the table of contents.",
+        "error.no-landmark-section": "{path}: cannot find the section that gives the landmark type.",
+        "error.no-work-title": "the package file has no dc:title for the body matter landmark.",
+        "error.epub-prefix": "{path}: the epub prefix is bound to {namespace} instead of the EPUB namespace."
+    },
     "clet.lib.batch": {
         "warning.unsupported": "skipping {path}: it is not a supported file type.",
         "warning.rewritten": "these files were already rewritten: {paths}.",
-        "warning.none-rewritten": "no file was rewritten."
+        "warning.none-rewritten": "no file was rewritten.",
+        "warning.not-restored": "cannot restore the original {path}."
+    },
+    "clet.lib.opf_project": {
+        "error.directory-missing": "cannot read {path}: the directory does not exist.",
+        "error.container-rootfile": "{path} has no rootfile with a full-path.",
+        "error.container-path": "{path}: the rootfile full-path points outside the src directory.",
+        "error.package-root": "{path} is not a package document (the root element is not opf:package)."
     },
     "clet.lib.files": {
         "error.file-missing": "cannot read {path}: the file does not exist.",

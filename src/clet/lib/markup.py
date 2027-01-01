@@ -74,7 +74,31 @@ def _sort_epub_type(value: str) -> str:
     return " ".join(sorted(_tokens(value), key=lambda s: (":" in s, s.casefold(), s)))
 
 
-def _encode_href(value: str) -> str:
+def epub_types(element: Element) -> list[str]:
+    """Return the ``epub:type`` tokens of an element (split on XML_Whitespace only, case kept).
+
+    Args:
+        element: The element.
+
+    Returns:
+        The non-empty tokens.
+    """
+    return _tokens(element.get(f"{{{OPS_NS}}}type", ""))
+
+
+def xhtml_body(root: Element) -> Element | None:
+    """Return the XHTML ``body`` child of the root, if any.
+
+    Args:
+        root: The document root.
+
+    Returns:
+        The ``body`` element, or ``None``.
+    """
+    return next((child for child in root if child.tag == f"{{{XHTML_NS}}}body"), None)
+
+
+def encode_href(value: str) -> str:
     """Percent-encode an ``href`` value, keeping existing escapes.
 
     Args:
@@ -186,7 +210,7 @@ def _normalize_attributes(node: Element, path: PurePath, *, xhtml: bool) -> None
         qname = etree.QName(key)
         local = qname.localname.lower() if lower else qname.localname
         if local == "href":
-            value = _encode_href(value)
+            value = encode_href(value)
         if lower:
             key = f"{{{qname.namespace}}}{local}" if qname.namespace else local
         if xhtml and key == f"{{{OPS_NS}}}type":

@@ -13,9 +13,9 @@ Notes:
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
-from clet.errors import CletError, ReportedError
+from clet.errors import BuildError, CletError, ReportedError
 from clet.i18n import translator
 from clet.lib.files import discover, replace_file
 
@@ -24,6 +24,14 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 _ = translator(__name__)
+
+
+class Output(NamedTuple):
+    """A planned write: the file, its new content and its content before the run."""
+
+    path: Path
+    data: bytes
+    old: bytes
 
 
 def discover_or_report(
@@ -81,3 +89,30 @@ def replace_all(outputs: list[tuple[Path, bytes]]) -> list[Path]:
             raise ReportedError from error
         written.append(path)
     return written
+
+
+def replace_or_restore(outputs: list[Output]) -> list[Path]:
+    """Replace each file in order; on a failed write, restore the files already replaced.
+
+    Args:
+        outputs: The planned writes.
+
+    Returns:
+        The rewritten files, in order.
+
+    Raises:
+        BuildError: If a file cannot be written; carries the message of the failed write, after the restore.
+    """
+    written: list[Output] = []
+    for output in outputs:
+        try:
+            replace_file(output.path, output.data)
+        except CletError as error:
+            for done in reversed(written):
+                try:
+                    replace_file(done.path, done.old)
+                except CletError:
+                    logger.warning(_("warning.not-restored").format(path=done.path))
+            raise BuildError(str(error)) from error
+        written.append(output)
+    return [output.path for output in written]

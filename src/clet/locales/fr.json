@@ -180,10 +180,92 @@
         "prompt": "[y] oui, [n] non, [a] tout, [r] rejeter le reste, [q] enregistrer et quitter\u00a0? ",
         "invalid-answer": "répondez y, n, a, r ou q."
     },
+    "clet.commands.build_title": {
+        "description.short": "Définit le titre (head/title) des fichiers XHTML d'après leur contenu.",
+        "description.long": "Déduit le titre de chaque fichier XHTML de ses intertitres et l'écrit dans head/title. Avec -s, affiche le titre au lieu de l'écrire.",
+        "targets.help": "fichiers ou répertoires à traiter\u00a0; les répertoires sont parcourus récursivement.",
+        "stdout.help": "affiche le titre sur la sortie standard au lieu de modifier le fichier (un seul fichier).",
+        "no-newline.help": "n'affiche pas de saut de ligne après le titre (nécessite -s).",
+        "error.target-missing": "impossible de traiter {path}\u00a0: il n'existe pas.",
+        "error.no-newline-needs-stdout": "-n/--no-newline nécessite -s/--stdout.",
+        "error.stdout-one-file": "-s/--stdout n'accepte qu'un seul fichier.",
+        "warning.no-files": "aucun fichier à traiter n'a été trouvé.",
+        "warning.empty-title": "{path}\u00a0: le titre est vide.",
+        "warning.no-title-element": "{path}\u00a0: le document n'a pas d'élément head/title.",
+        "debug.file": "traitement de {path}.",
+        "info.file-titled": "{path} titré.",
+        "info.no-change": "aucun fichier ne nécessitait de changement de titre."
+    },
+    "clet.lib.title_generator": {
+        "error.hgroup-no-section": "{path}\u00a0: un élément hgroup n'est dans aucune section.",
+        "error.hgroup-empty": "{path}\u00a0: un élément hgroup n'a aucun élément enfant."
+    },
+    "clet.commands.build_manifest": {
+        "description.short": "Régénère le manifeste du fichier de paquet OPF.",
+        "description.long": "Reconstruit l'élément manifest du fichier de paquet de chaque répertoire d'ebook d'après les fichiers de son répertoire de contenu. Avec -s, affiche le manifeste au lieu de l'écrire.",
+        "directories.help": "répertoires d'ebook à traiter.",
+        "stdout.help": "affiche le manifeste sur la sortie standard au lieu de modifier le fichier (un seul répertoire).",
+        "error.stdout-one-directory": "-s/--stdout n'accepte qu'un seul répertoire.",
+        "debug.directory": "traitement de {path}.",
+        "info.manifest-written": "manifeste de {path} écrit.",
+        "info.no-change": "aucun manifeste ne nécessitait de changement."
+    },
+    "clet.lib.manifest_generator": {
+        "error.duplicate-name": "{first} et {second} ont le même nom de fichier\u00a0; les id du manifeste doivent être uniques.",
+        "warning.invalid-id": "{path}\u00a0: le nom du fichier n'est pas un id XML valide."
+    },
+    "clet.commands.build_spine": {
+        "description.short": "Régénère la colonne vertébrale du fichier de paquet OPF.",
+        "description.long": "Reconstruit l'élément spine du fichier de paquet de chaque répertoire d'ebook d'après les fichiers de son répertoire de contenu. Avec -s, affiche la spine au lieu de l'écrire.",
+        "directories.help": "répertoires d'ebook à traiter.",
+        "stdout.help": "affiche la spine sur la sortie standard au lieu de modifier le fichier (un seul répertoire).",
+        "error.stdout-one-directory": "-s/--stdout n'accepte qu'un seul répertoire.",
+        "debug.directory": "traitement de {path}.",
+        "info.spine-written": "spine de {path} écrite.",
+        "info.no-change": "aucune spine ne nécessitait de changement."
+    },
+    "clet.lib.spine_generator": {
+        "error.duplicate-name": "{first} et {second} ont le même nom de fichier\u00a0; les id de la spine doivent être uniques.",
+        "error.parent-cycle": "{path}\u00a0: la chaîne data-parent boucle sur {id}."
+    },
+    "clet.commands.build_toc": {
+        "description.short": "Régénère la table des matières et les repères d'un ebook.",
+        "description.long": "Reconstruit la table des matières et les repères du document de navigation de chaque répertoire d'ebook d'après les titres des fichiers de sa spine. Avec -s, affiche le document de navigation au lieu de l'écrire.",
+        "directories.help": "répertoires d'ebook à traiter.",
+        "stdout.help": "affiche le document de navigation sur la sortie standard au lieu de modifier le fichier (un seul répertoire).",
+        "error.stdout-one-directory": "-s/--stdout n'accepte qu'un seul répertoire.",
+        "debug.directory": "traitement de {path}.",
+        "info.toc-written": "table des matières de {path} écrite.",
+        "info.no-change": "aucune table des matières ne nécessitait de changement."
+    },
+    "clet.lib.toc_generator": {
+        "error.no-spine": "le fichier de paquet n'a pas d'élément spine.",
+        "error.no-item": "la spine renvoie à l'id {idref}, qui n'est pas dans le manifeste.",
+        "error.spine-file-missing": "impossible de lire {path}\u00a0: le fichier listé dans la spine n'existe pas.",
+        "error.no-nav-item": "le manifeste n'a aucun item avec la propriété nav.",
+        "error.toc-file": "impossible de lire le document de navigation {path}\u00a0: {reason}",
+        "error.toc-nav": "{path}\u00a0: le document de navigation doit contenir deux éléments nav (table des matières et repères).",
+        "error.no-language": "le fichier de paquet n'a pas de dc:language.",
+        "error.no-body": "{path} n'a pas d'élément body.",
+        "error.no-content": "{path} n'a aucun contenu à lister dans la table des matières.",
+        "error.no-title": "{path} n'a pas de titre pour la table des matières.",
+        "error.invalid-roman": "{path}\u00a0: {text} n'est pas un nombre romain valide.",
+        "error.no-items": "il n'y a rien à lister dans la table des matières.",
+        "error.no-landmark-section": "{path}\u00a0: impossible de trouver la section qui donne le type de repère.",
+        "error.no-work-title": "le fichier de paquet n'a pas de dc:title pour le repère du corps de l'ouvrage.",
+        "error.epub-prefix": "{path}\u00a0: le préfixe epub est lié à {namespace} au lieu de l'espace de noms EPUB."
+    },
     "clet.lib.batch": {
         "warning.unsupported": "{path} ignoré\u00a0: ce type de fichier n'est pas pris en charge.",
         "warning.rewritten": "ces fichiers ont déjà été réécrits\u00a0: {paths}.",
-        "warning.none-rewritten": "aucun fichier n'a été réécrit."
+        "warning.none-rewritten": "aucun fichier n'a été réécrit.",
+        "warning.not-restored": "impossible de restaurer le fichier d'origine {path}."
+    },
+    "clet.lib.opf_project": {
+        "error.directory-missing": "impossible de lire {path}\u00a0: le répertoire n'existe pas.",
+        "error.container-rootfile": "{path} n'a pas de rootfile avec un full-path.",
+        "error.container-path": "{path}\u00a0: le full-path du rootfile pointe hors du répertoire src.",
+        "error.package-root": "{path} n'est pas un document de paquet (l'élément racine n'est pas opf:package)."
     },
     "clet.lib.files": {
         "error.file-missing": "impossible de lire {path}\u00a0: le fichier n'existe pas.",
